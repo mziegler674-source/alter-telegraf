@@ -378,6 +378,126 @@ wieder gelöscht.
 **Unsere Datenbank wird dabei nicht berührt.** Es entsteht keine Buchung und
 keine Zeile; geprüft wird die Anbieterschicht gegen den echten Dienst.
 
+## Ausgang einer Belastung: drei Zustände, nicht zwei
+
+Eine Belastung endet fachlich auf drei Arten. Die Unterscheidung zwischen
+den beiden Fehlschlägen ist wichtig, weil sie zu **verschiedenen Reaktionen**
+führt – beim Gast nachfassen statt eine andere Karte verlangen.
+
+| Ausgang | Bedeutung | Zahlungsstatus |
+| --- | --- | --- |
+| `SUCCEEDED` | Geld ist geflossen | `CHARGED` |
+| `REQUIRES_ACTION` | Die Bank verlangt eine Bestätigung durch den Gast (3-D Secure). **Keine Ablehnung** – die Karte ist in Ordnung. | `PENDING` |
+| `DECLINED` | Die Bank hat abgelehnt | `FAILED` |
+
+**Warum das eine Korrektur war:** Stripe meldet bei `off_session` **beide**
+Fehlschläge als **HTTP 402 mit einem Fehlerobjekt**, nicht als Antwort mit
+abweichendem Status. Am 20.10.2026 im Testmodus gemessen: eine abgelehnte
+Karte ergibt `code: "card_declined"` und
+`payment_intent.status: "requires_payment_method"`.
+
+Vorher warf `chargeStoredCard` in beiden Fällen einen `PaymentError`. Der
+Fehler lief durch `chargeCancellation` hindurch, **bevor** dort etwas
+geschrieben wurde – ein gescheiterter Versuch blieb also **spurlos**, und der
+Zahlungsstatus der Buchung blieb unverändert. Das war gravierender als nur
+eine fehlende Unterscheidung.
+
+Jetzt gibt `chargeStoredCard` ein Ergebnis zurück. Geworfen wird nur noch,
+wenn **gar keine** Zuordnung vorliegt (kein `payment_intent` im Fehler) –
+dann weiß der Aufrufer nichts und darf nichts annehmen.
+
+Jeder Versuch wird als `PaymentEvent` mit `eventType: "charge.attempt"`
+festgehalten; die Kennung der Belastung dient als Ereigniskennung, sodass
+derselbe Versuch nie doppelt vermerkt wird.
+
+**Im Webhook** gilt dasselbe: Stripe meldet eine bestätigungspflichtige
+Belastung ebenfalls als `payment_intent.payment_failed`. Steht dort
+`requires_action`, wird daraus `PENDING` statt `FAILED`; zusätzlich wird
+`payment_intent.requires_action` behandelt.
+
+**Kein Schemaeingriff:** `PENDING` ist ein bestehender Wert von
+`payment_status`. Ein eigener Wert wie `ACTION_REQUIRED` hätte eine Migration
+verlangt – und die ist ohne isolierte Testdatenbank gesperrt.
+
+## Noch nicht real geprüft: der Browserablauf mit 3-D Secure
+
+**Dieser Punkt ist offen. Er wurde nicht verifiziert.**
+
+Was bisher **nur mit Nachbildung** abgedeckt ist:
+
+| Fall | Abdeckung |
+| --- | --- |
+| Belastung verlangt Authentifizierung (`REQUIRES_ACTION`) | **nur Mock** (`test-belastung.mjs`), nachgebildet nach Stripes dokumentiertem Verhalten: HTTP 402, `code: "authentication_required"`, `payment_intent.status: "requires_action"` |
+| Kartenerfassung durch einen echten Gast im Browser | **gar nicht** |
+
+**Warum nicht:** Die Testkarte `pm_card_authenticationRequired` scheitert
+bereits bei der Hinterlegung (SetupIntent bleibt auf `requires_action`) und
+wird deshalb nie gespeichert. Für eine off-session-Belastung mit
+Authentifizierungspflicht müsste die Karte zuvor **im Browser** mit
+abgeschlossenem 3-D Secure hinterlegt werden. Das verlangt einen echten
+Browser; Browserautomatisierung ist in diesem Projekt nicht freigegeben.
+
+### Vorbereitung (einmalig)
+
+Der Browsertest läuft **gegen die Testdatenbank**, nie gegen die Produktion.
+`scripts/testdb-run.mjs` setzt `DATABASE_URL` nur für den Kindprozess und
+prüft vorher zweimal, wohin die Verbindung geht.
+
+```bash
+# 1. Stammdaten in die Testdatenbank (Zimmer, Tarife, Preise)
+node scripts/testdb-run.mjs node scripts/seed-hotel.mjs
+
+# 2. Entwicklungsserver gegen die Testdatenbank
+node scripts/testdb-run.mjs npm run dev
+
+# 3. In einem zweiten Fenster die Ereignisse mitlesen
+stripe listen --forward-to localhost:3000/api/zahlung/webhook
+```
+
+Die **Kartenpflicht** wird danach im Adminbereich eingeschaltet – unter
+*Hotel → Stornobedingungen* beim gewünschten Tarif. Weil der
+Entwicklungsserver jetzt gegen die Testdatenbank läuft, wirkt das **nur
+dort**; die Produktion bleibt unberührt.
+
+> `testdb-run.mjs` reicht Argumente unter Windows über die Shell weiter.
+> Anführungszeichen überleben das nicht zuverlässig – für eigenen Code
+> deshalb eine Skriptdatei verwenden statt `node -e "…"`.
+
+### Die Testkarten
+
+| Zweck | Nummer | Erwartung |
+| --- | --- | --- |
+| Erfolg | `4242 4242 4242 4242` | Hinterlegung gelingt ohne Rückfrage |
+| 3-D Secure | `4000 0025 0000 3155` | Bestätigungsfenster erscheint; danach hinterlegt |
+| Ablehnung | `4000 0000 0000 0002` | Karte wird abgelehnt |
+| Später abgelehnt | `4000 0000 0000 0341` | Hinterlegung gelingt, die Belastung scheitert |
+
+Ablaufdatum: ein beliebiges künftiges. Prüfziffer: beliebige drei Ziffern.
+
+### Was manuell zu prüfen ist
+
+Voraussetzung: die Vorbereitung oben, und `cardGuaranteeRequired` auf `true`
+**nur in der Testdatenbank** – niemals in der Produktion.
+
+1. **Erfolgreiche Hinterlegung.** Buchungsstrecke durchlaufen, Karte
+   `4242 4242 4242 4242` eingeben. Erwartet: Buchung entsteht,
+   `paymentStatus` = `VERIFIED`, `paymentMethodRef` gesetzt.
+2. **Hinterlegung mit 3-D Secure.** Karte `4000 0025 0000 3155`. Erwartet:
+   Stripe zeigt das Bestätigungsfenster; nach Bestätigung wie unter 1., bei
+   Abbruch **keine** Buchung.
+3. **Abgelehnte Karte.** `4000 0000 0000 0002`. Erwartet: verständliche
+   Meldung, **keine** Buchung.
+4. **Spätere Belastung mit Authentifizierung.** Die unter 2. hinterlegte
+   Karte über die Adminaktion „Stornogebühr einziehen" belasten. Erwartet:
+   Ausgang `REQUIRES_ACTION`, `paymentStatus` = `PENDING`, Eintrag in
+   `paymentEvent` mit `charge.attempt`, **keine** Abbuchung.
+5. **Webhook.** Mit `stripe listen --forward-to localhost:3000/api/zahlung/webhook`
+   mitlaufen lassen und prüfen, dass die Ereignisse ankommen und ein
+   zweites Mal zugestelltes Ereignis als `duplicate` quittiert wird.
+
+Erst wenn diese fünf Punkte tatsächlich durchlaufen wurden, darf der
+Browserablauf als geprüft gelten.
+
 ## Offen, bevor implementiert werden kann
 
 1. ~~**Stripe-Konto** des Betriebs.~~ Vorhanden, Testmodus geprüft.

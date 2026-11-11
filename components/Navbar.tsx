@@ -1,9 +1,16 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 
 type NavbarProps = {
   section?: "home" | "restaurant" | "hotel";
+  /**
+   * Farbe der Handlungsschaltflaeche ("Tisch reservieren" bzw. "Zimmer
+   * buchen"). Standard ist Gruen. "sand" ist fuer Seiten gedacht, deren
+   * Hero selbst gruen ist - dort ginge der gruene Knopf unter.
+   */
+  accent?: keyof typeof ACCENT;
   /**
    * "hell" für Seiten mit dunklem Hero hinter der Navigation,
    * "dunkel" für Seiten mit hellem Hintergrund.
@@ -13,6 +20,18 @@ type NavbarProps = {
 
 // Farbwerte nach WCAG gegen den hellen Seitenhintergrund #f5f1e8 geprüft:
 // #211f1b erreicht 14.59:1, #315c45 als Hover 6.78:1. Beides erfüllt AA.
+// Die Schaltflaeche traegt Hintergrund UND Schriftfarbe, weil die beiden
+// Varianten unterschiedliche Schrift brauchen: Weiss auf dem dunklen Gruen
+// (6.3:1), dunkel auf dem hellen Sandton (9.6:1). Beides erfuellt AA
+// deutlich; eine weisse Schrift auf dem Sandton waere unlesbar.
+//
+// "sand" ist derselbe Ton wie die Schaltflaeche "Gassenverkauf entdecken"
+// auf der Gassenverkauf-Seite.
+const ACCENT = {
+  gruen: "bg-[#315c45] text-white hover:bg-[#264936]",
+  sand: "bg-[#d8c39a] text-[#211f1b] hover:bg-[#eadbbd]",
+} as const;
+
 const TONE = {
   hell: {
     logo: "text-white",
@@ -28,7 +47,11 @@ const TONE = {
   },
 } as const;
 
-export default function Navbar({ section = "home", tone = "hell" }: NavbarProps) {
+export default function Navbar({
+  section = "home",
+  tone = "hell",
+  accent = "gruen",
+}: NavbarProps) {
   const [isOpen, setIsOpen] = useState(false);
   const farbe = TONE[tone];
 
@@ -36,7 +59,7 @@ export default function Navbar({ section = "home", tone = "hell" }: NavbarProps)
 
   const restaurantLinks = [
     { label: "Unsere Karten", href: "/restaurant#speisekarte" },
-    { label: "Gästeverkauf", href: "/restaurant/gaesteverkauf" },
+    { label: "Gassenverkauf", href: "/restaurant/gassenverkauf" },
     {
       label: "Tagesempfehlung",
       href: "/restaurant#tagesempfehlung",
@@ -46,6 +69,7 @@ export default function Navbar({ section = "home", tone = "hell" }: NavbarProps)
 
   const hotelLinks = [
     { label: "Zimmer", href: "/hotel#zimmer" },
+    { label: "Frühstück", href: "/fruehstueck" },
     { label: "Übernachten", href: "/hotel#uebernachten" },
     { label: "Ausstattung", href: "/hotel#ausstattung" },
     { label: "Kontakt", href: "/hotel#kontakt" },
@@ -65,7 +89,7 @@ export default function Navbar({ section = "home", tone = "hell" }: NavbarProps)
       <div className="mx-auto max-w-7xl px-6 py-5 lg:px-10">
         <nav className="flex items-center justify-between">
           {/* LOGO */}
-          <a
+          <Link
             href="/"
             onClick={closeMenu}
             className="flex flex-col leading-none"
@@ -77,7 +101,7 @@ export default function Navbar({ section = "home", tone = "hell" }: NavbarProps)
             <span className={`mt-1 text-[10px] uppercase tracking-[0.35em] ${farbe.sub}`}>
               Graz · Grabenstraße
             </span>
-          </a>
+          </Link>
 
           {/* DESKTOP NAVIGATION */}
           <div className="hidden items-center gap-7 md:flex">
@@ -109,10 +133,20 @@ export default function Navbar({ section = "home", tone = "hell" }: NavbarProps)
                   </a>
                 ))}
 
+                {/* Querverweis in den jeweils anderen Bereich. Hotel und
+                    Wirtshaus sind ein Haus; ohne diesen Link kaeme man nur
+                    ueber die Startseite hinueber. */}
+                <a
+                  href={section === "restaurant" ? "/hotel" : "/restaurant"}
+                  className={`text-sm font-medium transition ${farbe.link}`}
+                >
+                  {section === "restaurant" ? "Hotel" : "Restaurant"}
+                </a>
+
                 {section === "restaurant" && (
                   <a
                     href="/restaurant#reservieren"
-                    className="ml-2 rounded-full bg-[#315c45] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#264936]"
+                    className={`ml-2 rounded-full px-5 py-2.5 text-sm font-semibold transition ${ACCENT[accent]}`}
                   >
                     Tisch reservieren
                   </a>
@@ -121,7 +155,7 @@ export default function Navbar({ section = "home", tone = "hell" }: NavbarProps)
                 {section === "hotel" && (
                   <a
                     href="/hotel/buchen"
-                    className="ml-2 rounded-full bg-[#315c45] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#264936]"
+                    className={`ml-2 rounded-full px-5 py-2.5 text-sm font-semibold transition ${ACCENT[accent]}`}
                   >
                     Zimmer buchen
                   </a>
@@ -195,11 +229,19 @@ export default function Navbar({ section = "home", tone = "hell" }: NavbarProps)
                     </a>
                   ))}
 
+                  <a
+                    href={section === "restaurant" ? "/hotel" : "/restaurant"}
+                    onClick={closeMenu}
+                    className="border-b border-white/10 px-4 py-4 text-sm font-medium text-white/85"
+                  >
+                    {section === "restaurant" ? "Hotel" : "Restaurant"}
+                  </a>
+
                   {section === "restaurant" && (
                     <a
                       href="/restaurant#reservieren"
                       onClick={closeMenu}
-                      className="mt-4 rounded-full bg-[#315c45] px-5 py-4 text-center text-sm font-bold uppercase tracking-wider text-white"
+                      className={`mt-4 rounded-full px-5 py-4 text-center text-sm font-bold uppercase tracking-wider ${ACCENT[accent]}`}
                     >
                       Tisch reservieren
                     </a>
@@ -209,7 +251,7 @@ export default function Navbar({ section = "home", tone = "hell" }: NavbarProps)
                     <a
                       href="/hotel/buchen"
                       onClick={closeMenu}
-                      className="mt-4 rounded-full bg-[#315c45] px-5 py-4 text-center text-sm font-bold uppercase tracking-wider text-white"
+                      className={`mt-4 rounded-full px-5 py-4 text-center text-sm font-bold uppercase tracking-wider ${ACCENT[accent]}`}
                     >
                       Zimmer buchen
                     </a>

@@ -134,8 +134,12 @@ export default function ReservationsPage() {
         }
     }
 
+    // Nicht direkt aufrufen: Die Ladefunktion setzt sofort Zustand, und
+    // das im Effektkoerper loest eine Folgekaskade aus. Der Aufruf wird
+    // deshalb in einen Mikrotask gelegt; der Ladezustand steht ohnehin
+    // schon auf true.
     useEffect(() => {
-        loadReservations();
+      void Promise.resolve().then(loadReservations);
     }, []);
 
     async function updateStatus(

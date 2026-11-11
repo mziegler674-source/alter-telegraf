@@ -74,13 +74,25 @@ export function applicableRule(rules: RuleLike[], daysBeforeArrival: number): Ru
   );
 }
 
-/** Die früheste Frist, ab der überhaupt etwas verrechnet wird. */
+/**
+ * Bis wie viele Tage vor Anreise kostenlos storniert werden kann.
+ *
+ * Maßgeblich ist die GRÖSSTE Frist, denn eine Gebühr fällt an, sobald die
+ * erste Regel greift - und das ist die mit dem größten Wert. Bei einer
+ * Staffel 89/28/7 ist ab weniger als 89 Tagen etwas zu zahlen, also ist
+ * bis 89 Tage vorher kostenfrei.
+ *
+ * Mit nur einer Regel sind größte und kleinste Frist dieselbe Zahl -
+ * deshalb fiel hier lange nichts auf. Sobald eine zweite Regel dazukommt,
+ * nannte die kleinste Frist einen viel zu späten Tag als kostenfrei und
+ * widersprach damit der Staffel auf derselben Seite.
+ */
 export function freeUntilDaysBefore(rules: RuleLike[]): number | null {
   if (rules.length === 0) return null;
 
   return rules.reduce(
-    (kleinste, rule) => Math.min(kleinste, rule.appliesFromDaysBefore),
-    Number.POSITIVE_INFINITY
+    (groesste, rule) => Math.max(groesste, rule.appliesFromDaysBefore),
+    Number.NEGATIVE_INFINITY
   );
 }
 

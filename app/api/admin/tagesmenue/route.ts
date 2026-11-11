@@ -4,7 +4,9 @@ import "temporal-polyfill/full/global";
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 
+import { findMatchingTemplate } from "@/lib/menu/constants";
 import { db } from "@/prisma/db";
+import { ROLES, type Role } from "@/lib/admin-api";
 import { verifySession } from "@/lib/auth";
 
 const dayNumbers: Record<string, number> = {
@@ -47,6 +49,15 @@ export async function POST(request: Request) {
             return NextResponse.json(
                 { error: "Benutzer nicht gefunden." },
                 { status: 401 }
+            );
+        }
+
+        // Eine unbekannte oder leere Rolle gilt als nicht berechtigt - wie
+        // in lib/admin-api.ts.
+        if (!ROLES.includes(user.role as Role)) {
+            return NextResponse.json(
+                { error: "Für diesen Bereich fehlt die Berechtigung." },
+                { status: 403 }
             );
         }
 
@@ -123,38 +134,51 @@ export async function POST(request: Request) {
             },
         });
 
-        // Menü als wiederverwendbare Vorlage speichern
-        const existingTemplate = await db.orm.public.MenuTemplate.first({
-            restaurantId: user.restaurantId,
+        // Das Tagesmenue ist an dieser Stelle GESPEICHERT. Was jetzt noch
+        // folgt, betrifft nur die Vorlagenliste und darf das Speichern
+        // nicht nachtraeglich als gescheitert erscheinen lassen.
+        //
+        // Die Vorlagen werden in JavaScript verglichen und nicht ueber die
+        // Abfrage: Eine fehlende Beschreibung ist NULL, und NULL ist in SQL
+        // mit nichts gleich - eine Vorlage ohne Beschreibung waere sonst
+        // nie wiedergefunden und bei jedem Speichern erneut angelegt worden.
+        const gesuchteBeschreibung = description || null;
+
+        const kandidaten = await db.orm.public.MenuTemplate
+            .where({ restaurantId: user.restaurantId, dish })
+            .select("id", "dish", "description", "price")
+            .all();
+
+        const existingTemplate = findMatchingTemplate(kandidaten, {
             dish,
-            description: description || null,
+            description: gesuchteBeschreibung,
             price,
-          });
-          
-          if (existingTemplate) {
+        });
+
+        if (existingTemplate) {
+            // Kein Fehler: Das Menue ist gespeichert, die Vorlage bestand
+            // schon und wird wiederverwendet statt ein zweites Mal angelegt.
             return NextResponse.json({
-              success: true,
-              alreadyExists: true,
-              message: "Dieses Menü ist bereits vorhanden.",
-              menu,
+                success: true,
+                templateReused: true,
+                templateId: existingTemplate.id,
+                message:
+                    "Gespeichert. Dieses Menü war bereits als Vorlage vorhanden und wurde wiederverwendet.",
+                menu,
             });
-          }
-          
-          const template = await db.orm.public.MenuTemplate.create({
+        }
+
+        const template = await db.orm.public.MenuTemplate.create({
             dish,
-            description: description || null,
+            description: gesuchteBeschreibung,
             price,
             restaurantId: user.restaurantId,
-          });
-          
-          console.log(
-            "MENU TEMPLATE ERSTELLT:",
-            template.id,
-            template.dish
-          );
+        });
 
         return NextResponse.json({
             success: true,
+            templateReused: false,
+            templateId: template.id,
             menu,
         });
     } catch (error) {

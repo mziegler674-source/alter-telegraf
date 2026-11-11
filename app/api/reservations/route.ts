@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { Temporal } from "temporal-polyfill";
 
 import { db } from "@/prisma/db";
+import { callerIdentifier, consumeRateLimit } from "@/lib/rate-limit";
 
 import {
     sendRestaurantOperatorNotice,
@@ -31,6 +32,16 @@ const availableTimes = [
   "21:00",
   "21:30",
 ];
+
+// Grenzen gegen den Missbrauch des oeffentlichen Formulars. Jede
+// Reservierung legt einen Datensatz an und loest zwei Mails aus - eine an
+// den Gast, eine an den Betrieb. Ohne Zaehlung laesst sich damit sowohl der
+// Betrieb zuschuetten als auch eine fremde Adresse mit Mails bedienen.
+//
+// Die Werte sind so gewaehlt, dass eine Familie, die nacheinander zwei
+// Tische bestellt, nicht auflaeuft.
+const LIMIT_AUFRUFER = { limit: 8, windowSeconds: 600 };
+const LIMIT_ADRESSE = { limit: 4, windowSeconds: 600 };
 
 function isValidEmail(email: string) {
     return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/i.test(
@@ -81,6 +92,25 @@ function isValidDate(date: string) {
 
 export async function POST(request: Request) {
     try {
+        const aufrufer = consumeRateLimit(
+            "reservierung-aufrufer",
+            callerIdentifier(request),
+            LIMIT_AUFRUFER
+        );
+
+        if (!aufrufer.allowed) {
+            return NextResponse.json(
+                {
+                    error:
+                        "Zu viele Reservierungsversuche. Bitte in einigen Minuten erneut versuchen oder anrufen: +43 316 686558.",
+                },
+                {
+                    status: 429,
+                    headers: { "Retry-After": String(aufrufer.retryAfterSeconds) },
+                }
+            );
+        }
+
         const body = await request.json();
 
         const {
@@ -169,6 +199,28 @@ export async function POST(request: Request) {
                 },
                 {
                     status: 400,
+                }
+            );
+        }
+
+        // Erst nach der Pruefung zaehlen, damit ein Tippfehler in der
+        // Adresse nicht das Limit einer anderen Adresse verbraucht.
+        const adresse = consumeRateLimit(
+            "reservierung-adresse",
+            String(email),
+            LIMIT_ADRESSE
+        );
+
+        if (!adresse.allowed) {
+            return NextResponse.json(
+                {
+                    success: false,
+                    error:
+                        "Für diese E-Mail-Adresse liegen bereits mehrere Reservierungsversuche vor. Bitte in einigen Minuten erneut versuchen oder anrufen: +43 316 686558.",
+                },
+                {
+                    status: 429,
+                    headers: { "Retry-After": String(adresse.retryAfterSeconds) },
                 }
             );
         }

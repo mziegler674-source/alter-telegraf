@@ -999,6 +999,23 @@ export default function ReservationWidget() {
           </button>
         )}
       </div>
+
+      {/* Hinweis statt Haekchen: Grundlage der Verarbeitung ist die
+          Reservierung selbst, nicht eine Einwilligung. Ein Pflichthaekchen
+          wuerde eine Zustimmung vortaeuschen, auf die es nicht ankommt. */}
+      <p className="mt-5 text-xs leading-relaxed text-[#756f64]">
+        Ihre Angaben verwenden wir ausschließlich für diese Reservierung.
+        Einzelheiten stehen in der{" "}
+        <a
+          href="/datenschutz#reservierung"
+          target="_blank"
+          rel="noreferrer"
+          className="underline underline-offset-4 hover:text-[#315c45]"
+        >
+          Datenschutzerklärung
+        </a>
+        .
+      </p>
     </div>
   );
 }

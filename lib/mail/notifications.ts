@@ -2,7 +2,13 @@ import "server-only";
 
 import { BED_TYPE_LABELS } from "@/lib/hotel/availability";
 import { readPolicySnapshot } from "@/lib/hotel/cancellation";
-import { nightsBetween } from "@/lib/hotel/pricing";
+import { CITY_TAX_SERVICE_CODE } from "@/lib/hotel/city-tax";
+import {
+  BREAKFAST_SERVICE_CODE,
+  fromCents,
+  nightsBetween,
+  toCents,
+} from "@/lib/hotel/pricing";
 import { db } from "@/prisma/db";
 
 import {
@@ -76,6 +82,36 @@ export async function loadHotelBookingMailData(
   const first = rooms[0] ?? null;
   const snapshot = readPolicySnapshot(booking.cancellationPolicySnapshot);
 
+  // extrasTotal fasst Fruehstueck und Naechtigungsabgabe zusammen. Fuer die
+  // Mail werden sie wieder getrennt - der Gast soll jede Position einzeln
+  // sehen. Grundlage sind die bei der Buchung festgeschriebenen Zeilen.
+  const extras = await db.orm.hotel.BookingExtra
+    .where({ bookingId })
+    .select("totalAmount", "unitPrice")
+    .include("serviceItem", (si) => si.select("code"))
+    .all();
+
+  const summe = (code: string) =>
+    fromCents(
+      extras
+        .filter((e) => e.serviceItem.code === code)
+        .reduce((cents, e) => cents + toCents(String(e.totalAmount)), 0)
+    );
+
+  const cityTaxTotal = summe(CITY_TAX_SERVICE_CODE);
+  const cityTaxRates = [
+    ...new Set(
+      extras
+        .filter((e) => e.serviceItem.code === CITY_TAX_SERVICE_CODE)
+        .map((e) => String(e.unitPrice))
+    ),
+  ];
+
+  // Altbuchungen tragen keine Zeilen; dann gilt extrasTotal weiterhin als
+  // Fruehstueck, so wie es zum Buchungszeitpunkt gemeint war.
+  const breakfastTotal =
+    extras.length > 0 ? summe(BREAKFAST_SERVICE_CODE) : String(booking.extrasTotal);
+
   const checkIn = isoDate(booking.checkIn);
   const checkOut = isoDate(booking.checkOut);
 
@@ -106,7 +142,9 @@ export async function loadHotelBookingMailData(
     breakfast: first?.mealPlanSnapshot === "BREAKFAST",
     currency: booking.currency,
     roomsTotal: String(booking.roomsTotal),
-    breakfastTotal: String(booking.extrasTotal),
+    breakfastTotal,
+    cityTaxTotal,
+    cityTaxRates,
     discountTotal: String(booking.discountTotal),
     totalAmount: String(booking.totalAmount),
     cancellation: snapshot ? { name: snapshot.name, text: snapshot.text } : null,

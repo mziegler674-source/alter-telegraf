@@ -2,6 +2,9 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
+
+import { LegalLinks } from "@/components/SiteFooter";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -124,12 +127,16 @@ export default function LoginPage() {
           </form>
         </div>
 
-        <a
+        <Link
           href="/"
           className="mt-6 block text-center text-sm text-[#756f64] transition hover:text-[#b08a4a]"
         >
           ← Zur Website
-        </a>
+        </Link>
+
+        <div className="mt-8 flex justify-center">
+          <LegalLinks tone="hell" />
+        </div>
       </div>
     </main>
   );

@@ -34,6 +34,7 @@ import {
 import {
   BREAKFAST_SERVICE_CODE,
   calculateStay,
+  fromCents,
   nightsBetween,
   toCents,
 } from "@/lib/hotel/pricing";
@@ -58,6 +59,14 @@ import {
   verifyCardSetup,
 } from "@/lib/hotel/payment/guarantee";
 import { buildConsentRecord, hashPolicyText } from "@/lib/hotel/consent";
+import {
+  CITY_TAX_LABEL,
+  CITY_TAX_SERVICE_CODE,
+  calculateCityTax,
+  rateForNight,
+  taxablePersons,
+  type CityTaxResult,
+} from "@/lib/hotel/city-tax";
 import { bookingNumber } from "@/lib/hotel/booking-number";
 import { cleanGuest, firstError, validateGuest } from "@/lib/hotel/guest-validation";
 import { enqueueAvailabilityForBooking } from "@/lib/hotel/channel/sync";
@@ -251,6 +260,41 @@ export async function loadPromotions(hotelId: number): Promise<PromotionLike[]> 
   }));
 }
 
+/**
+ * Die Leistung "Naechtigungsabgabe" muss es geben, damit eine Buchung sie
+ * als eigene Position festhalten kann. Fehlt sie, wird sie angelegt - der
+ * Betrieb soll dafuer keinen Einrichtungsschritt brauchen.
+ *
+ * Der hinterlegte Preis ist nur der AKTUELLE Satz zur Anzeige im Admin.
+ * Gerechnet wird immer je Nacht in lib/hotel/city-tax.ts, denn der Satz
+ * haengt am Datum der Nacht.
+ */
+async function ensureCityTaxService(hotelId: number) {
+  const vorhanden = await db.orm.hotel.ServiceItem.first({
+    hotelId,
+    code: CITY_TAX_SERVICE_CODE,
+  });
+
+  if (vorhanden) return vorhanden;
+
+  await db.orm.hotel.ServiceItem.create({
+    hotelId,
+    code: CITY_TAX_SERVICE_CODE,
+    name: CITY_TAX_LABEL,
+    description:
+      "Gesetzliche Abgabe je Person und Nacht. Der Satz richtet sich nach dem Datum der Nacht.",
+    price: rateForNight(new Date().toISOString().slice(0, 10)) as unknown as Parameters<
+      typeof db.orm.hotel.ServiceItem.create
+    >[0]["price"],
+    unit: "PER_PERSON_NIGHT",
+    mandatory: true,
+    active: true,
+    sortOrder: 20,
+  });
+
+  return db.orm.hotel.ServiceItem.first({ hotelId, code: CITY_TAX_SERVICE_CODE });
+}
+
 export async function loadPricingContext(hotelId: number) {
   const ratePlan =
     (await db.orm.hotel.RatePlan.first({ hotelId, code: "STANDARD_OHNE_FRUEHSTUECK" })) ??
@@ -260,7 +304,8 @@ export async function loadPricingContext(hotelId: number) {
     throw new HttpError(503, "Die Online-Buchung ist derzeit nicht verfügbar.");
   }
 
-  const [prices, breakfast, promotions, cancellationPolicy] = await Promise.all([
+  const [prices, breakfast, promotions, cancellationPolicy, cityTaxService] =
+    await Promise.all([
     db.orm.hotel.RatePrice
       .where({ ratePlanId: ratePlan.id })
       .where((p) => p.date.isNull())
@@ -269,11 +314,13 @@ export async function loadPricingContext(hotelId: number) {
     db.orm.hotel.ServiceItem.first({ hotelId, code: BREAKFAST_SERVICE_CODE }),
     loadPromotions(hotelId),
     loadCancellationPolicy(ratePlan.id),
+    ensureCityTaxService(hotelId),
   ]);
 
   return {
     ratePlan,
     cancellationPolicy,
+    cityTaxService,
     prices: prices.map((p) => ({
       roomTypeId: p.roomTypeId,
       occupancy: p.occupancy,
@@ -399,6 +446,12 @@ export type StayOffer = {
   bedTypes: { bedType: BedType; label: string; roomsAvailable: number }[];
   totals: ReturnType<typeof calculateStay>;
   /**
+   * Die Naechtigungsabgabe dieses Angebots, aufgeschluesselt nach Saetzen.
+   * Reicht der Aufenthalt ueber einen Satzwechsel, sind es mehrere
+   * Abschnitte.
+   */
+  cityTax: CityTaxResult;
+  /**
    * Was eine Stornierung dieses Angebots kosten wuerde - konkretes Datum
    * und konkreter Betrag, serverseitig aus der geltenden Regel und diesem
    * Preis gerechnet. Null, wenn keine Richtlinie hinterlegt ist.
@@ -422,6 +475,12 @@ export type QuoteInput = {
   /** Preis je Nacht, aufgeloest aus Grundpreis und Tagespreisen. */
   nightPrices?: NightPrice[];
   persons: number;
+  /**
+   * Aufteilung der Personen. Die Naechtigungsabgabe faellt nur fuer
+   * Erwachsene an; fuer das Fruehstueck zaehlen weiterhin alle Personen.
+   */
+  adults: number;
+  children: number;
   breakfast: boolean;
   /** Preis je Person und Nacht, oder null wenn nicht angeboten. */
   breakfastPrice: string | null;
@@ -464,6 +523,14 @@ export function quoteOffer(input: QuoteInput) {
     input.promotionCode ?? null
   );
 
+  // Naechtigungsabgabe: je Nacht bestimmt, weil der Satz am Datum haengt.
+  // Die Naechte kommen aus derselben Quelle wie die Zimmerpreise, damit
+  // Abreisetag und Jahreswechsel gleich behandelt werden.
+  const cityTax = calculateCityTax({
+    nights: stayNights(input.checkIn, input.checkOut),
+    persons: taxablePersons({ adults: input.adults, children: input.children }),
+  });
+
   const totals = calculateStay({
     nights: input.nights,
     pricePerNight: input.pricePerNight,
@@ -473,9 +540,17 @@ export function quoteOffer(input: QuoteInput) {
     discount: discount
       ? { percent: discount.percent, cents: discount.cents, name: discount.name }
       : null,
+    cityTaxTotal: cityTax.total,
   });
 
-  return { discount, code, totals, roomsTotalCents, nightPrices: input.nightPrices ?? null };
+  return {
+    discount,
+    code,
+    totals,
+    cityTax,
+    roomsTotalCents,
+    nightPrices: input.nightPrices ?? null,
+  };
 }
 
 /**
@@ -598,6 +673,8 @@ export async function searchStay(query: StayQuery) {
       nights,
       nightPrices,
       persons,
+      adults: query.adults,
+      children: query.children,
       breakfast: query.breakfast,
       breakfastPrice: breakfastPrice,
       promotions: context.promotions,
@@ -632,6 +709,7 @@ export async function searchStay(query: StayQuery) {
       roomsAvailable,
       bedTypes,
       totals: angebot.totals,
+      cityTax: angebot.cityTax,
       // Grundlage ist der Preis DIESES Angebots. Die erste Nacht kommt aus
       // den aufgeloesten Nachtpreisen, nicht aus dem Gesamtbetrag.
       cancellationPreview: context.cancellationPolicy
@@ -994,7 +1072,11 @@ async function speichereBuchung(input: CreateBookingInput) {
           discountPercent: 0,
           discountTotal: String(vorhandene.discountTotal),
           discountName: null,
+          // Bei der Wiederholung stehen die Betraege der BESTEHENDEN
+          // Buchung. Fruehstueck und Abgabe liegen dort zusammengefasst in
+          // extrasTotal; aufgeschluesselt wird in der Bestaetigungsmail.
           breakfastTotal: String(vorhandene.extrasTotal),
+          cityTaxTotal: "0.00",
           total: String(vorhandene.totalAmount),
         },
         nightPrices: offer.nightPrices,
@@ -1093,7 +1175,11 @@ async function speichereBuchung(input: CreateBookingInput) {
           children: input.stay.children,
           currency: hotel.currency,
           roomsTotal: money(totals.roomsTotal),
-          extrasTotal: money(totals.breakfastTotal),
+          // Fruehstueck UND Abgabe. Die Aufschluesselung steht in
+          // BookingExtra, je Position eine Zeile.
+          extrasTotal: money(
+            fromCents(toCents(totals.breakfastTotal) + toCents(totals.cityTaxTotal))
+          ),
           discountTotal: money(totals.discountTotal),
           totalAmount: money(totals.total),
           // Es werden ausschliesslich Referenzen des Anbieters gespeichert.
@@ -1104,6 +1190,10 @@ async function speichereBuchung(input: CreateBookingInput) {
           paymentProvider: karte ? paymentProviderName() : null,
           paymentCustomerRef: karte?.customerRef ?? null,
           paymentMethodRef: karte?.methodRef ?? null,
+          // Nur Marke und letzte vier Stellen, damit der Betrieb die Karte
+          // wiedererkennt. Nie Nummer, Pruefziffer oder Ablaufdatum.
+          cardBrand: karte?.cardBrand ?? null,
+          cardLast4: karte?.cardLast4 ?? null,
           paymentAuthorizedAt: karte ? nowInstant() : null,
           cancellationPolicySnapshot: snapshotMitNachweis,
           guestMessage: input.guest.message,
@@ -1162,6 +1252,23 @@ async function speichereBuchung(input: CreateBookingInput) {
         unitSnapshot: context.breakfast.unit,
         totalAmount: money(totals.breakfastTotal),
       });
+    }
+
+    // Naechtigungsabgabe: je Satz eine Zeile. Reicht der Aufenthalt ueber
+    // den Jahreswechsel, stehen beide Saetze mit ihrem eigenen Betrag da -
+    // so bleibt im Nachhinein nachvollziehbar, wie gerechnet wurde.
+    if (context.cityTaxService) {
+      for (const band of offer.cityTax.bands) {
+        await tx.orm.hotel.BookingExtra.create({
+          bookingId: booking.id,
+          bookingRoomId: bookingRoom.id,
+          serviceItemId: context.cityTaxService.id,
+          quantity: offer.cityTax.persons * band.nights,
+          unitPrice: money(band.rate),
+          unitSnapshot: "PER_PERSON_NIGHT",
+          totalAmount: money(band.amount),
+        });
+      }
     }
 
     return {

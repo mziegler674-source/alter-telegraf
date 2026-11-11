@@ -25,10 +25,10 @@ export default function SpeisekartePage() {
           <div className="mx-auto flex max-w-3xl flex-col items-start gap-5 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-[#756f64]">Unsere Speisen auch zum Mitnehmen.</p>
             <a
-              href="/restaurant/gaesteverkauf"
+              href="/restaurant/gassenverkauf"
               className="rounded-full bg-[#211f1b] px-7 py-3.5 text-sm font-bold uppercase tracking-wider text-white transition hover:bg-[#3a3630]"
             >
-              Gästeverkauf ansehen
+              Gassenverkauf ansehen
             </a>
           </div>
         </section>

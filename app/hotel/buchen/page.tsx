@@ -3,6 +3,7 @@
 import { type ReactNode, useRef, useState } from "react";
 
 import Navbar from "@/components/Navbar";
+import SiteFooter from "@/components/SiteFooter";
 import { CardGuarantee, type CardGuaranteeHandle } from "@/components/hotel/CardGuarantee";
 import {
   RoomCard,
@@ -29,7 +30,18 @@ type Totals = {
   /** Name der wirksamen Aktion, oder null. */
   discountName: string | null;
   breakfastTotal: string;
+  /** Naechtigungsabgabe, serverseitig je Nacht gerechnet. */
+  cityTaxTotal: string;
   total: string;
+};
+
+/** Aufschluesselung der Naechtigungsabgabe nach Saetzen. */
+type CityTax = {
+  persons: number;
+  nights: number;
+  total: string;
+  mixed: boolean;
+  bands: { rate: string; nights: number; from: string; to: string; amount: string }[];
 };
 
 type PromotionInfo = {
@@ -66,6 +78,7 @@ type Offer = {
   roomsAvailable: number;
   bedTypes: BedOption[];
   totals: Totals;
+  cityTax: CityTax;
   cancellationPreview: CancellationPreview | null;
   promotion: PromotionInfo | null;
   promotionCode: CodeResult;
@@ -1083,6 +1096,36 @@ export default function BookingPage() {
                 </div>
               )}
 
+              {/* Die Abgabe ist eine eigene Position und nie im Zimmerpreis
+                  enthalten. Der Satz haengt am Datum der Nacht. */}
+              {Number(selected.totals.cityTaxTotal) > 0 && (
+                <div className="px-5 py-3.5 text-sm">
+                  <div className="flex justify-between">
+                    <span className="text-[#756f64]">Nächtigungsabgabe</span>
+                    <span className="font-semibold">
+                      {formatMoney(selected.totals.cityTaxTotal)}
+                    </span>
+                  </div>
+
+                  <p className="mt-1 text-xs text-[#756f64]">
+                    {selected.cityTax.mixed
+                      ? selected.cityTax.bands
+                          .map(
+                            (band) =>
+                              `${formatMoney(band.rate)} pro Person und Nacht für ${band.nights} ${
+                                band.nights === 1 ? "Nacht" : "Nächte"
+                              }`
+                          )
+                          .join(" · ")
+                      : `${formatMoney(selected.cityTax.bands[0]?.rate ?? "0")} pro Person und Nacht · ${
+                          selected.cityTax.persons
+                        } ${selected.cityTax.persons === 1 ? "Person" : "Personen"} · ${
+                          selected.cityTax.nights
+                        } ${selected.cityTax.nights === 1 ? "Nacht" : "Nächte"}`}
+                  </p>
+                </div>
+              )}
+
               <div className="flex justify-between border-t border-[#211f1b]/10 px-5 py-4">
                 <span className="font-bold">Gesamt</span>
                 <span className="font-serif text-xl">{formatMoney(selected.totals.total)}</span>
@@ -1154,8 +1197,25 @@ export default function BookingPage() {
                   className="mt-0.5 h-5 w-5 accent-[#b08a4a]"
                 />
                 <span>
-                  Ich akzeptiere die Buchungsbedingungen und die oben genannten
-                  Stornierungsbedingungen.
+                  Ich akzeptiere die{" "}
+                  <a
+                    href="/agb"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-[#315c45] underline underline-offset-4"
+                  >
+                    Allgemeinen Geschäftsbedingungen
+                  </a>{" "}
+                  und die oben genannten{" "}
+                  <a
+                    href="/stornobedingungen"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-[#315c45] underline underline-offset-4"
+                  >
+                    Stornierungsbedingungen
+                  </a>
+                  .
                 </span>
               </label>
 
@@ -1166,7 +1226,18 @@ export default function BookingPage() {
                   onChange={(e) => setPrivacy(e.target.checked)}
                   className="mt-0.5 h-5 w-5 accent-[#b08a4a]"
                 />
-                <span>Ich akzeptiere die Datenschutzerklärung.</span>
+                <span>
+                  Ich habe die{" "}
+                  <a
+                    href="/datenschutz"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-[#315c45] underline underline-offset-4"
+                  >
+                    Datenschutzerklärung
+                  </a>{" "}
+                  gelesen.
+                </span>
               </label>
             </div>
 
@@ -1275,6 +1346,8 @@ export default function BookingPage() {
           </section>
         )}
       </main>
+
+      <SiteFooter />
     </div>
   );
 }

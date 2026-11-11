@@ -24,6 +24,16 @@ export type StoredCard = {
    * Dient der Nachvollziehbarkeit, nicht der Berechtigung.
    */
   reference?: string | null;
+  /**
+   * Kartenmarke, etwa "visa" oder "mastercard". Nur zur Anzeige.
+   */
+  cardBrand?: string | null;
+  /**
+   * Die letzten vier Stellen. KEINE Kartendaten im Sinne der
+   * Kartenrichtlinien - Nummer, Pruefziffer und Ablaufdatum erreichen
+   * diesen Server nie und werden nirgends gespeichert.
+   */
+  cardLast4?: string | null;
 };
 
 export type SetupSession = {
@@ -41,6 +51,21 @@ export type ChargeResult = {
   succeeded: boolean;
   /** Vom Anbieter gemeldeter Zustand, fuer die Protokollierung. */
   status: string;
+  /**
+   * Der Ausgang, fachlich unterschieden:
+   *
+   *   SUCCEEDED       - Geld ist geflossen.
+   *   REQUIRES_ACTION - Die Bank verlangt eine Bestaetigung durch den Gast
+   *                     (3-D Secure). Das ist KEINE Ablehnung: Die Karte ist
+   *                     in Ordnung, es fehlt nur der zweite Schritt.
+   *   DECLINED        - Die Bank hat abgelehnt.
+   *
+   * Die Unterscheidung ist wichtig, weil sie zu verschiedenen Reaktionen
+   * fuehrt: nachfassen beim Gast statt eine andere Karte verlangen.
+   */
+  outcome: "SUCCEEDED" | "REQUIRES_ACTION" | "DECLINED";
+  /** Fehlercode des Anbieters, soweit vorhanden. Nie Kartendaten. */
+  code: string | null;
 };
 
 export interface PaymentProvider {

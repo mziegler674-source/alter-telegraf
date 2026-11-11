@@ -33,4 +33,61 @@ h3 {
 button,
 a {
   transition: all 0.25s ease;
+}
+
+/* Rechtliche Seiten: lange Texte brauchen Listen, Verweise und
+   Begriffslisten, die auch ohne eigene Klasse je Element lesbar sind.
+   Gilt nur innerhalb von LegalShell. */
+.legal h3 {
+  font-size: 1.0625rem;
+  font-weight: 600;
+  margin: 1.5rem 0 0.5rem;
+}
+
+.legal a {
+  color: #315c45;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.legal a:hover {
+  color: #211f1b;
+}
+
+.legal ul,
+.legal ol {
+  margin: 0;
+  padding-left: 1.5rem;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.legal ul {
+  list-style: disc;
+}
+
+.legal ol {
+  list-style: decimal;
+}
+
+.legal dl {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+}
+
+@media (min-width: 640px) {
+  .legal dl {
+    grid-template-columns: 14rem 1fr;
+    gap: 0.75rem 1.5rem;
+  }
+}
+
+.legal dt {
+  font-weight: 600;
+  color: #211f1b;
+}
+
+.legal dd {
+  margin: 0;
 } 

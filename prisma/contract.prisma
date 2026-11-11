@@ -948,6 +948,16 @@ namespace hotel {
     paymentAuthorizedAt DateTime?
     paymentChargedAt    DateTime?
 
+    // Kartenmarke und die letzten vier Stellen - mehr nicht. Beides
+    // liefert der Anbieter als eigene Felder; sie gelten nicht als
+    // Kartendaten im Sinne der Kartenrichtlinien und duerfen gespeichert
+    // werden. Kartennummer, Pruefziffer und Ablaufdatum NIEMALS.
+    //
+    // Zweck: Der Betrieb soll am Schreibtisch erkennen koennen, welche
+    // Karte hinterlegt ist, ohne beim Anbieter nachsehen zu muessen.
+    cardBrand  String?
+    cardLast4  String?
+
     // Bestandsfelder aus V1. Bewusst erhalten: ueber ihren Verbleib wird
     // spaeter in einer eigenen Migration entschieden.
     depositDue    Numeric(10, 2)?

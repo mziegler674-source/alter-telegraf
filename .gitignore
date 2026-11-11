@@ -42,8 +42,11 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# Originalfotos (1,6 GB) bleiben ausserhalb der Versionskontrolle
+# Originalfotos bleiben ausserhalb der Versionskontrolle: 1,6 GB Zimmer-
+# und 650 MB Fruehstuecksaufnahmen in voller Aufloesung. Was die Website
+# braucht, liegt verkleinert unter public/images/.
 hotel-fotos/
+fruestueck-fotos/
 
 # Ausgaben von Werkzeugen und alte Sicherungskopien
 migration-preview.txt

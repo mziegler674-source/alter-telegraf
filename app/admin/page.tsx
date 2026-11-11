@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 
 type Reservation = {
   id: number;
@@ -57,8 +58,12 @@ export default function AdminDashboard() {
     }
   }
 
+  // Nicht direkt aufrufen: loadReservations setzt sofort Zustand, und das
+  // im Effektkoerper loest eine Folgekaskade aus. Der Aufruf wird deshalb
+  // in einen Mikrotask gelegt - der Ladezustand steht ohnehin schon auf
+  // true, es geht also nichts verloren.
   useEffect(() => {
-    loadReservations();
+    void Promise.resolve().then(loadReservations);
   }, []);
 
   const today = useMemo(() => {
@@ -89,12 +94,12 @@ export default function AdminDashboard() {
             </h1>
           </div>
 
-          <a
+          <Link
             href="/"
             className="rounded-full border border-white/20 px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.14em] text-white/80 transition hover:border-[#d8c39a] hover:text-[#d8c39a]"
           >
             Website ansehen →
-          </a>
+          </Link>
         </div>
       </header>
 
@@ -295,14 +300,14 @@ export default function AdminDashboard() {
 
             {/* GÄSTEVERKAUF */}
             <a
-              href="/admin/gaesteverkauf"
+              href="/admin/gassenverkauf"
               className="group border border-[#211f1b]/10 bg-white p-8 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl"
             >
               <p className="text-xs font-bold uppercase tracking-[0.25em] text-[#315c45]">
                 Restaurant
               </p>
 
-              <h4 className="mt-2 font-serif text-4xl">Gästeverkauf</h4>
+              <h4 className="mt-2 font-serif text-4xl">Gassenverkauf</h4>
 
               <p className="mt-4 max-w-md text-sm leading-7 text-[#756f64]">
                 Eigene Karte für Speisen zum Mitnehmen. Getrennt von der
@@ -311,7 +316,7 @@ export default function AdminDashboard() {
 
               <div className="mt-7">
                 <span className="text-sm font-semibold text-[#315c45]">
-                  Gästeverkauf verwalten →
+                  Gassenverkauf verwalten →
                 </span>
               </div>
             </a>

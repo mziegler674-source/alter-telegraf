@@ -1,6 +1,22 @@
+import type { Metadata } from "next";
+
 import Navbar from "@/components/Navbar";
+import SiteFooter from "@/components/SiteFooter";
 import { RoomShowcase, type ShowcaseRoom } from "@/components/hotel/RoomPresentation";
 import { loadPublicRooms } from "@/lib/hotel/rooms";
+
+export const metadata: Metadata = {
+  title: "Zimmer & Hotel",
+  description:
+    "Zimmer im Alter Telegraf in Graz: Einzel- und Doppelzimmer mitten in der Stadt, mit Frühstück buchbar. Preise, Ausstattung und freie Termine auf einen Blick.",
+  alternates: { canonical: "/hotel" },
+  openGraph: {
+    title: "Zimmer im Alter Telegraf Graz",
+    description:
+      "Einzel- und Doppelzimmer mitten in Graz, mit Frühstück buchbar.",
+    url: "/hotel",
+  },
+};
 
 // Die Zimmerdaten pflegt der Betrieb im Admin. Ohne das waere die Seite
 // vorgerendert und Aenderungen erst beim naechsten Deploy sichtbar.
@@ -39,14 +55,16 @@ export default async function HotelPage() {
       <main className="bg-[#f5f1e8] text-[#211f1b]">
         {/* HERO */}
         <section className="relative min-h-screen overflow-hidden bg-[#211f1b]">
+          {/* Wie auf der Startseite: Der Ausschnitt haelt das Gebaeude im
+              Blick statt Himmel und Strasse. */}
           <div
-            className="absolute inset-0 bg-cover bg-center"
+            className="absolute inset-0 bg-[position:50%_45%] bg-cover bg-no-repeat"
             style={{
               backgroundImage: "url('/images/haus-fassade.jpg')",
             }}
           />
 
-          <div className="absolute inset-0 bg-black/55" />
+          <div className="absolute inset-0 bg-black/40" />
 
           <div className="absolute inset-0 bg-gradient-to-r from-[#211f1b]/95 via-[#211f1b]/60 to-[#211f1b]/20" />
 
@@ -65,8 +83,8 @@ export default async function HotelPage() {
               </h1>
 
               <p className="mt-8 max-w-xl text-lg leading-8 text-white/80 sm:text-xl">
-                Übernachten mitten in Graz und den Alten Telegraf
-                als Ausgangspunkt für Ihren Aufenthalt entdecken.
+                Übernachten mitten in Graz, in einem Haus, das unsere Familie
+                führt – mit dem Hendl-Eck als Wirtshaus im Erdgeschoss.
               </p>
 
               <div className="mt-10 flex flex-col gap-4 sm:flex-row">
@@ -312,6 +330,8 @@ export default async function HotelPage() {
           </div>
         </section>
       </main>
+
+      <SiteFooter />
     </>
   );
 }

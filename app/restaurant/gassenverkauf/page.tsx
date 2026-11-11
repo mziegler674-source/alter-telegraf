@@ -1,24 +1,45 @@
 import type { Metadata } from "next";
 
 import DeliveryLinks from "@/components/DeliveryLinks";
+import Navbar from "@/components/Navbar";
 import PublicMenu from "@/components/PublicMenu";
+import SiteFooter from "@/components/SiteFooter";
+import { GASSENKARTE } from "@/lib/menu/cards";
+import { db } from "@/prisma/db";
 
 export const metadata: Metadata = {
-  title: "Gästeverkauf · Hendl-Eck Graz",
+  title: "Gassenverkauf · Hendl-Eck Graz",
   description:
     "Frisch gekochte Speisen vom Hendl-Eck im Alten Telegraf in Graz – zum Abholen und über unsere Lieferpartner bestellen.",
 };
 
 export const dynamic = "force-dynamic";
 
-export default function GaesteverkaufPage() {
+/** Liegt die Gassenkarte als PDF vor? Nur dann wird sie verlinkt. */
+async function gassenkarteVorhanden() {
+  const karte = await db.orm.public.MenuCard
+    .where({ slug: GASSENKARTE.slug })
+    .select("fileName")
+    .first();
+
+  return Boolean(karte?.fileName);
+}
+
+export default async function GassenverkaufPage() {
+  const karteVorhanden = await gassenkarteVorhanden();
+
   return (
     <main className="min-h-screen bg-[#f5f1e8] text-[#211f1b]">
+      {/* Derselbe Seitenkopf wie auf allen oeffentlichen Seiten. Er steht
+          hier ausdruecklich und nicht als Nebenwirkung einer
+          Inhaltskomponente - genau daran fehlte er zuvor. */}
+      <Navbar section="restaurant" accent="sand" />
+
       {/* HERO */}
       <section className="relative overflow-hidden bg-[#315c45]">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(216,195,154,0.18),transparent_38%),radial-gradient(circle_at_bottom_left,rgba(0,0,0,0.18),transparent_40%)]" />
 
-        <div className="relative mx-auto max-w-7xl px-6 pb-20 pt-12 sm:px-8 lg:px-12 lg:pb-28 lg:pt-20">
+        <div className="relative mx-auto max-w-7xl px-6 pb-20 pt-28 sm:px-8 lg:px-12 lg:pb-28 lg:pt-36">
           {/* Breadcrumb / small label */}
           <div className="mb-10 flex items-center gap-3 text-sm font-medium tracking-[0.18em] text-[#d8c39a] uppercase">
             <span className="h-px w-8 bg-[#d8c39a]" />
@@ -31,7 +52,7 @@ export default function GaesteverkaufPage() {
             </p>
 
             <h1 className="text-5xl font-semibold leading-[0.95] tracking-[-0.04em] text-[#f5f1e8] sm:text-6xl lg:text-8xl">
-              Gäste
+              Gassen
               <span className="block text-[#d8c39a]">verkauf.</span>
             </h1>
 
@@ -46,7 +67,7 @@ export default function GaesteverkaufPage() {
                 href="#speisekarte"
                 className="inline-flex items-center justify-center rounded-full bg-[#d8c39a] px-7 py-4 text-sm font-semibold text-[#211f1b] transition hover:-translate-y-0.5 hover:bg-[#eadbbd]"
               >
-                Gästeverkauf entdecken
+                Gassenverkauf entdecken
                 <span className="ml-3 text-lg">↓</span>
               </a>
 
@@ -110,7 +131,7 @@ export default function GaesteverkaufPage() {
           <div className="max-w-2xl text-base leading-8 text-[#756f64] sm:text-lg">
             <p>
               Wer nicht bei uns im Alten Telegraf Platz nehmen kann, muss
-              trotzdem nicht auf unsere Küche verzichten. Im Gästeverkauf
+              trotzdem nicht auf unsere Küche verzichten. Im Gassenverkauf
               finden Sie ausgewählte Speisen, die Sie direkt bei uns abholen
               können.
             </p>
@@ -145,20 +166,50 @@ export default function GaesteverkaufPage() {
             </h2>
 
             <p className="mt-5 text-base leading-7 text-[#756f64] sm:text-lg">
-              Die aktuelle Auswahl unseres Gästeverkaufs. Preise und Gerichte
-              werden laufend von unserem Team aktualisiert.
+              {karteVorhanden
+                ? "Unsere gesamte Auswahl zum Mitnehmen – in einer Karte, zum Ansehen und Ausdrucken."
+                : "Die aktuelle Auswahl unseres Gassenverkaufs. Preise und Gerichte werden laufend von unserem Team aktualisiert."}
             </p>
           </div>
 
-          {/* Existing dynamic menu */}
-          <PublicMenu
-            menu="GAESTEVERKAUF"
-            eyebrow=""
-            title=""
-            titleAccent=""
-            intro=""
-            note=""
-          />
+          {/*
+            Die Gassenkarte ist EINE zusammenhaengende PDF und das
+            Hauptelement dieser Seite. Solange im Adminbereich keine Datei
+            hinterlegt ist, bleibt die bisherige Liste der Einzelgerichte
+            stehen - die Seite ist damit nie leer.
+          */}
+          {karteVorhanden ? (
+            <div className="rounded-2xl border border-[#211f1b]/10 bg-white p-8 sm:flex sm:items-center sm:justify-between sm:gap-8 sm:p-10">
+              <div className="max-w-xl">
+                <p className="font-serif text-2xl sm:text-3xl">
+                  {GASSENKARTE.title}
+                </p>
+
+                <p className="mt-3 text-base leading-7 text-[#756f64]">
+                  {GASSENKARTE.teaser}
+                </p>
+              </div>
+
+              <a
+                href={`/karten/${GASSENKARTE.slug}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-6 inline-flex min-h-[44px] items-center justify-center rounded-full bg-[#315c45] px-8 py-4 text-sm font-bold uppercase tracking-wider text-white transition hover:bg-[#264936] sm:mt-0 sm:shrink-0"
+              >
+                Gassenkarte öffnen (PDF)
+              </a>
+            </div>
+          ) : (
+            <PublicMenu
+              menu="GAESTEVERKAUF"
+              eyebrow=""
+              title=""
+              titleAccent=""
+              intro=""
+              note=""
+              embedded
+            />
+          )}
         </div>
       </section>
 
@@ -281,7 +332,7 @@ export default function GaesteverkaufPage() {
             <p className="mt-6 text-base leading-8 text-[#756f64] sm:text-lg">
               Als Familienbetrieb mitten in Graz verbinden wir traditionelle
               Wirtshausküche mit frischen Zutaten und echtem Handwerk. Mit dem
-              Gästeverkauf möchten wir Ihnen diese Küche auch dann anbieten,
+              Gassenverkauf möchten wir Ihnen diese Küche auch dann anbieten,
               wenn Sie gerade nicht bei uns im Gastgarten oder im Wirtshaus
               Platz nehmen können.
             </p>
@@ -315,7 +366,7 @@ export default function GaesteverkaufPage() {
               href="#speisekarte"
               className="inline-flex items-center justify-center rounded-full bg-[#315c45] px-7 py-4 text-sm font-semibold text-[#f5f1e8] transition hover:bg-[#264936]"
             >
-              Gästeverkauf ansehen
+              Gassenverkauf ansehen
             </a>
 
             <a
@@ -327,6 +378,8 @@ export default function GaesteverkaufPage() {
           </div>
         </div>
       </section>
+
+      <SiteFooter lieferdienste />
     </main>
   );
 }

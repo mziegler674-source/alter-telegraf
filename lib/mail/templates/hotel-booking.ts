@@ -39,6 +39,14 @@ export type HotelBookingMailData = {
   /** Dezimalbetraege als Text, z. B. "258.00". */
   roomsTotal: string;
   breakfastTotal: string;
+  /**
+   * Naechtigungsabgabe als eigene Position. Optional, damit eine
+   * Bestaetigung fuer eine Altbuchung ohne diese Angabe nicht scheitert -
+   * eine Mail darf an einem fehlenden Feld nicht zerbrechen.
+   */
+  cityTaxTotal?: string;
+  /** Die angewandten Saetze je Person und Nacht, meist genau einer. */
+  cityTaxRates?: string[];
   discountTotal: string;
   totalAmount: string;
   /** Eingefrorene Stornobedingung der Buchung. */
@@ -91,6 +99,15 @@ export function renderHotelBookingConfirmation(data: HotelBookingMailData): Rend
       { label: `Zimmerpreis (${naechte(data.nights)})`, value: geld(data.roomsTotal, data.currency) },
       { label: "Frühstück", value: geld(data.breakfastTotal, data.currency) },
       { label: "Rabatt", value: `− ${geld(data.discountTotal, data.currency)}` },
+      {
+        label:
+          (data.cityTaxRates?.length ?? 0) > 0
+            ? `Nächtigungsabgabe (${(data.cityTaxRates ?? [])
+                .map((satz) => geld(satz, data.currency))
+                .join(" / ")} pro Person und Nacht)`
+            : "Nächtigungsabgabe",
+        value: geld(data.cityTaxTotal ?? "0.00", data.currency),
+      },
       { label: "Gesamtbetrag", value: geld(data.totalAmount, data.currency), strong: true },
     ],
   };

@@ -110,6 +110,13 @@ export type StayInput = {
   breakfastPersons: number;
   breakfastPricePerPersonNight: string;
   discount?: StayDiscount | null;
+  /**
+   * Naechtigungsabgabe. Sie wird in lib/hotel/city-tax.ts je Nacht
+   * bestimmt, weil der Satz am Datum haengt, und hier nur noch als fertiger
+   * Betrag aufgeschlagen. Sie ist KEIN Bestandteil des Zimmerpreises und
+   * wird deshalb nie rabattiert.
+   */
+  cityTaxTotal?: string;
 };
 
 export type StayTotals = {
@@ -120,6 +127,8 @@ export type StayTotals = {
   /** Name der wirksamen Aktion, oder null. */
   discountName: string | null;
   breakfastTotal: string;
+  /** Naechtigungsabgabe als eigene Position. */
+  cityTaxTotal: string;
   total: string;
 };
 
@@ -128,6 +137,7 @@ export type StayTotals = {
  *   1. Zimmerpreis = Preis pro Nacht x Naechte
  *   2. abzueglich Rabatt, immer nur auf den Zimmerpreis
  *   3. zuzueglich Fruehstueck, nie rabattiert
+ *   4. zuzueglich Naechtigungsabgabe, nie rabattiert
  */
 export function calculateStay(input: StayInput): StayTotals {
   if (input.nights < 1) {
@@ -158,6 +168,10 @@ export function calculateStay(input: StayInput): StayTotals {
       ? toCents(input.breakfastPricePerPersonNight) * input.breakfastPersons * input.nights
       : 0;
 
+  // Die Abgabe kommt fertig gerechnet herein und wird genau einmal
+  // aufgeschlagen - weder im Zimmerpreis noch im Fruehstueck steckt sie.
+  const cityTaxCents = input.cityTaxTotal ? toCents(input.cityTaxTotal) : 0;
+
   return {
     nights: input.nights,
     roomsTotal: fromCents(roomsTotalCents),
@@ -165,6 +179,9 @@ export function calculateStay(input: StayInput): StayTotals {
     discountTotal: fromCents(discountTotalCents),
     discountName: discountTotalCents > 0 ? (input.discount?.name ?? null) : null,
     breakfastTotal: fromCents(breakfastTotalCents),
-    total: fromCents(roomsTotalCents - discountTotalCents + breakfastTotalCents),
+    cityTaxTotal: fromCents(cityTaxCents),
+    total: fromCents(
+      roomsTotalCents - discountTotalCents + breakfastTotalCents + cityTaxCents
+    ),
   };
 }

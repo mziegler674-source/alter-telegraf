@@ -1,0 +1,86 @@
+[
+  {
+    "id": "column.hotel.booking.cardBrand",
+    "label": "Add column \"cardBrand\" to \"booking\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "hotel",
+        "objectType": "column",
+        "name": "cardBrand",
+        "table": "booking"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"cardBrand\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "hotel",
+          "booking",
+          "cardBrand"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"cardBrand\"",
+        "sql": "ALTER TABLE \"hotel\".\"booking\" ADD COLUMN \"cardBrand\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"cardBrand\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "hotel",
+          "booking",
+          "cardBrand"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.hotel.booking.cardLast4",
+    "label": "Add column \"cardLast4\" to \"booking\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "hotel",
+        "objectType": "column",
+        "name": "cardLast4",
+        "table": "booking"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"cardLast4\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "hotel",
+          "booking",
+          "cardLast4"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"cardLast4\"",
+        "sql": "ALTER TABLE \"hotel\".\"booking\" ADD COLUMN \"cardLast4\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"cardLast4\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "hotel",
+          "booking",
+          "cardLast4"
+        ]
+      }
+    ]
+  }
+]

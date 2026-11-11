@@ -1,5 +1,6 @@
 import { DeliveryButtons } from "@/components/DeliveryLinks";
 import Navbar from "@/components/Navbar";
+import { LegalLinks } from "@/components/SiteFooter";
 
 export default function Home() {
   return (
@@ -10,15 +11,23 @@ export default function Home() {
         {/* HERO */}
         <section className="relative min-h-[100svh] overflow-hidden bg-[#211f1b]">
           {/* Background image */}
+          {/*
+            Das Haus ist breit, der Bildschirm am Handy hoch. Bei
+            `bg-center` schneidet der Ausschnitt deshalb links und rechts
+            die Beschriftung weg. Der Bildmittelpunkt wird daher auf das
+            Band mit Portal und Schriftzug gelegt (45 % der Hoehe) - oben
+            faellt Himmel weg, unten Strasse.
+          */}
           <div
-            className="absolute inset-0 bg-cover bg-center"
+            className="absolute inset-0 bg-[position:50%_45%] bg-cover bg-no-repeat"
             style={{
               backgroundImage: "url('/images/haus-frontal.jpg')",
             }}
           />
 
-          {/* Dark overlay */}
-          <div className="absolute inset-0 bg-black/55" />
+          {/* Dark overlay - zurueckhaltender, damit die Fassade sichtbar
+              bleibt. Den Textkontrast traegt der Verlauf darunter. */}
+          <div className="absolute inset-0 bg-black/40" />
 
           {/* Warm gradient */}
           <div className="absolute inset-0 bg-gradient-to-b from-[#211f1b]/10 via-[#211f1b]/35 to-[#211f1b]/95" />
@@ -107,8 +116,9 @@ export default function Home() {
                   max-[800px]:leading-5
                 "
               >
-                Traditionelles Grazer Wirtshaus mit Gastgarten – und gemütliche
-                Zimmer zum Übernachten, mitten in der Grabenstraße.
+                Familienbetrieb in der Grabenstraße: traditionelles Grazer
+                Wirtshaus mit Gastgarten – und gemütliche Zimmer zum
+                Übernachten, beides unter einem Dach.
               </p>
             </div>
 
@@ -435,10 +445,12 @@ export default function Home() {
               </div>
             </div>
 
-            <div className="mt-10 border-t border-white/10 pt-6">
-              <p className="text-sm text-white/40">
+            <div className="mt-10 flex flex-col gap-5 border-t border-white/10 pt-6 text-white/45 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-sm">
                 © {new Date().getFullYear()} Alter Telegraf · Hendl-Eck Graz
               </p>
+
+              <LegalLinks />
             </div>
           </div>
         </footer>

@@ -33,6 +33,8 @@ export default function TagesmenuePage() {
   const [saved, setSaved] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  // Hinweis statt Fehler: etwa wenn eine Vorlage wiederverwendet wurde.
+  const [notice, setNotice] = useState("");
 
   async function loadTemplates() {
     try {
@@ -63,11 +65,15 @@ export default function TagesmenuePage() {
     }
   }
 
+  // Nicht direkt aufrufen: Die Ladefunktion setzt sofort Zustand, und
+  // das im Effektkoerper loest eine Folgekaskade aus. Der Aufruf wird
+  // deshalb in einen Mikrotask gelegt; der Ladezustand steht ohnehin
+  // schon auf true.
   useEffect(() => {
-    loadTemplates();
+    void Promise.resolve().then(loadTemplates);
   }, []);
 
-  function useTemplate(template: MenuTemplate) {
+  function vorlageUebernehmen(template: MenuTemplate) {
     setDish(template.dish);
     setDescription(template.description || "");
     setPrice(template.price);
@@ -133,6 +139,7 @@ export default function TagesmenuePage() {
   async function handleSave() {
     setSaved(false);
     setError("");
+    setNotice("");
     setSaving(true);
   
     try {
@@ -160,21 +167,18 @@ export default function TagesmenuePage() {
         return;
       }
   
-      if (data.alreadyExists) {
-        setSaved(false);
-        setError(
-          data.message ||
-            "Dieses Menü ist bereits vorhanden."
-        );
-      } else {
-        setSaved(true);
-      }
+      // Gespeichert ist gespeichert. Dass die Vorlage schon bestand, ist
+      // ein Hinweis und kein Fehler - frueher stand hier eine rote Meldung,
+      // obwohl das Tagesmenue uebernommen wurde.
+      setSaved(true);
+      setNotice(data.templateReused ? data.message ?? "" : "");
   
       await loadTemplates();
   
       setTimeout(() => {
         setSaved(false);
-      }, 3000);
+        setNotice("");
+      }, 4000);
     } catch {
       setError(
         "Die Verbindung zum Server ist fehlgeschlagen."
@@ -356,6 +360,9 @@ export default function TagesmenuePage() {
           {saved && (
             <div className="mt-6 rounded-xl border border-green-200 bg-green-50 p-4 text-sm font-semibold text-green-800">
               ✓ Tagesmenü wurde erfolgreich gespeichert.
+              {notice && (
+                <span className="mt-1 block font-normal text-green-900/80">{notice}</span>
+              )}
             </div>
           )}
 
@@ -444,7 +451,7 @@ export default function TagesmenuePage() {
 
                       <button
                         type="button"
-                        onClick={() => useTemplate(template)}
+                        onClick={() => vorlageUebernehmen(template)}
                         className="rounded-full bg-[#e9e2d5] px-6 py-3 text-sm font-bold text-[#211f1b] transition hover:bg-[#b08a4a] hover:text-white"
                       >
                         Übernehmen

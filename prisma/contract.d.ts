@@ -33,7 +33,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'9d59143b657cf231e47c170e01773395c275c97c0ef148e54d735515afbb0bc0'>;
+  StorageHashBase<'81680afa0003442a2b44dd1f17a62b7eba781d755bbc519a24a96de2197d5893'>;
 export type ExecutionHash = ExecutionHashBase<string>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
@@ -290,6 +290,8 @@ export type FieldOutputTypes = {
       readonly paymentMethodRef: CodecTypes['pg/text@1']['output'] | null;
       readonly paymentAuthorizedAt: CodecTypes['pg/timestamptz-temporal@1']['output'] | null;
       readonly paymentChargedAt: CodecTypes['pg/timestamptz-temporal@1']['output'] | null;
+      readonly cardBrand: CodecTypes['pg/text@1']['output'] | null;
+      readonly cardLast4: CodecTypes['pg/text@1']['output'] | null;
       readonly depositDue: Numeric<10, 2> | null;
       readonly depositPaidAt: CodecTypes['pg/timestamptz-temporal@1']['output'] | null;
       readonly cancellationPolicySnapshot: CodecTypes['pg/json@1']['output'] | null;
@@ -749,6 +751,8 @@ export type FieldInputTypes = {
       readonly paymentMethodRef: CodecTypes['pg/text@1']['input'] | null;
       readonly paymentAuthorizedAt: CodecTypes['pg/timestamptz-temporal@1']['input'] | null;
       readonly paymentChargedAt: CodecTypes['pg/timestamptz-temporal@1']['input'] | null;
+      readonly cardBrand: CodecTypes['pg/text@1']['input'] | null;
+      readonly cardLast4: CodecTypes['pg/text@1']['input'] | null;
       readonly depositDue: CodecTypes['pg/numeric@1']['input'] | null;
       readonly depositPaidAt: CodecTypes['pg/timestamptz-temporal@1']['input'] | null;
       readonly cancellationPolicySnapshot: CodecTypes['pg/json@1']['input'] | null;
@@ -1172,6 +1176,8 @@ export type StorageColumnTypes = {
       readonly cancellationFee: Numeric<10, 2> | null;
       readonly cancellationPolicySnapshot: CodecTypes['pg/json@1']['output'] | null;
       readonly cancelledAt: CodecTypes['pg/timestamptz-temporal@1']['output'] | null;
+      readonly cardBrand: CodecTypes['pg/text@1']['output'] | null;
+      readonly cardLast4: CodecTypes['pg/text@1']['output'] | null;
       readonly checkIn: CodecTypes['pg/date-temporal@1']['output'];
       readonly checkOut: CodecTypes['pg/date-temporal@1']['output'];
       readonly children: CodecTypes['pg/int4@1']['output'];
@@ -1631,6 +1637,8 @@ export type StorageColumnInputTypes = {
       readonly cancellationFee: CodecTypes['pg/numeric@1']['input'] | null;
       readonly cancellationPolicySnapshot: CodecTypes['pg/json@1']['input'] | null;
       readonly cancelledAt: CodecTypes['pg/timestamptz-temporal@1']['input'] | null;
+      readonly cardBrand: CodecTypes['pg/text@1']['input'] | null;
+      readonly cardLast4: CodecTypes['pg/text@1']['input'] | null;
       readonly checkIn: CodecTypes['pg/date-temporal@1']['input'];
       readonly checkOut: CodecTypes['pg/date-temporal@1']['input'];
       readonly children: CodecTypes['pg/int4@1']['input'];
@@ -2314,6 +2322,16 @@ type ContractBase = Omit<
                 readonly paymentChargedAt: {
                   readonly nativeType: 'timestamptz';
                   readonly codecId: 'pg/timestamptz-temporal@1';
+                  readonly nullable: true;
+                };
+                readonly cardBrand: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly cardLast4: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
                   readonly nullable: true;
                 };
                 readonly depositDue: {
@@ -6002,6 +6020,14 @@ type ContractBase = Omit<
                   readonly codecId: 'pg/timestamptz-temporal@1';
                 };
               };
+              readonly cardBrand: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly cardLast4: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly depositDue: {
                 readonly nullable: true;
                 readonly type: {
@@ -6149,6 +6175,8 @@ type ContractBase = Omit<
                 readonly paymentMethodRef: { readonly column: 'paymentMethodRef' };
                 readonly paymentAuthorizedAt: { readonly column: 'paymentAuthorizedAt' };
                 readonly paymentChargedAt: { readonly column: 'paymentChargedAt' };
+                readonly cardBrand: { readonly column: 'cardBrand' };
+                readonly cardLast4: { readonly column: 'cardLast4' };
                 readonly depositDue: { readonly column: 'depositDue' };
                 readonly depositPaidAt: { readonly column: 'depositPaidAt' };
                 readonly cancellationPolicySnapshot: {

@@ -506,6 +506,35 @@ Grenzen, die der Server erzwingt:
 - Geschrieben wird in einer Transaktion unter der Hotelzeilensperre, wie
   jede andere schreibende Hoteloperation.
 
+### Nächtigungsabgabe
+
+Die Abgabe ist eine **eigene Position** und steckt nie im Zimmerpreis. Sie
+wird nie rabattiert und genau einmal aufgeschlagen.
+
+Der Satz hängt am **Datum der jeweiligen Nacht** (`lib/hotel/city-tax.ts`):
+
+| ab | Satz je Person und Nacht |
+| --- | --- |
+| bis 31.12.2026 | 2,50 € |
+| ab 01.01.2027 | 2,80 € |
+
+Deshalb wird je Nacht gerechnet, nicht pauschal: Ein Aufenthalt vom 30.12.
+bis 02.01. fällt in beide Sätze und wird in zwei Abschnitte zerlegt, die in
+der Übersicht, in der Mail und in `BookingExtra` getrennt stehen. Ändert der
+Gesetzgeber den Satz, kommt in `CITY_TAX_RATES` eine Zeile dazu – ohne
+Migration und ohne Eingriff in die Berechnung.
+
+**Wer zahlt:** `taxablePersons` entscheidet das an einer einzigen Stelle.
+Nach der Entscheidung des Betriebs sind **Kinder befreit**, es zählen nur
+die Erwachsenen. Die abgabenrechtliche Grundlage dafür liegt beim Betrieb –
+der Code legt sie nicht fest.
+
+Gespeichert wird die Abgabe als `BookingExtra` mit der Leistung `CITY_TAX`,
+je Satz eine Zeile mit eigenem `unitPrice`. `Booking.extrasTotal` enthält
+Frühstück **und** Abgabe; die Aufschlüsselung steht in den Zeilen. Die
+Bestätigungsmail trennt beides wieder. Altbuchungen ohne solche Zeilen
+werden weiterhin als reines Frühstück gelesen.
+
 ### Serverberechnung des Aufenthalts
 
 Der Preis entsteht ausschließlich auf dem Server. Der Ablauf, in dieser

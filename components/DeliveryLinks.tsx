@@ -4,6 +4,17 @@
 //
 // `color` ist die jeweilige Markenfarbe und dient nur als Akzent. Es werden
 // bewusst keine Logodateien nachgebaut, sondern die Wortmarken verwendet.
+//
+// Zur Gestaltung:
+//
+//   - Die Farbe steht NIE hinter Text. Sie erscheint als kleiner Punkt und
+//     als Rahmen beim Ueberfahren; der Text bleibt dunkel auf hell bzw.
+//     hell auf dunkel und behaelt damit seinen Kontrast.
+//   - Die Farbe ist nie das einzige Unterscheidungsmerkmal - daneben steht
+//     immer der Name. Wer Farben nicht unterscheiden kann, verliert nichts.
+//   - Erfunden wird nichts: Es sind die Markenfarben der Anbieter, am
+//     24.09.2026 geprueft. Will der Betrieb eine andere Gestaltung, sind
+//     die Zielfarben hier die eine Stelle zum Aendern.
 export const DELIVERY_SERVICES = [
   {
     name: "foodora",
@@ -38,7 +49,8 @@ export function DeliveryButtons({ dark = true }: { dark?: boolean }) {
           target="_blank"
           rel="noopener noreferrer"
           aria-label={`Bei ${service.name} online bestellen`}
-          className={`group inline-flex min-h-[44px] items-center gap-2.5 rounded-full border px-4 py-2.5 text-sm font-semibold transition ${style}`}
+          style={{ ["--marke" as string]: service.color }}
+          className={`group inline-flex min-h-[44px] items-center gap-2.5 rounded-full border px-4 py-2.5 text-sm font-semibold transition hover:border-[var(--marke)] ${style}`}
         >
           <span
             aria-hidden="true"
@@ -106,12 +118,19 @@ export default function DeliveryLinks({ dark = false }: { dark?: boolean }) {
               href={service.href}
               target="_blank"
               rel="noopener noreferrer"
-              className={`rounded-full border px-7 py-3.5 text-sm font-semibold transition ${
+              aria-label={`Bei ${service.name} online bestellen`}
+              style={{ ["--marke" as string]: service.color }}
+              className={`group inline-flex min-h-[44px] items-center gap-3 rounded-full border px-7 py-3.5 text-sm font-semibold transition hover:border-[var(--marke)] ${
                 dark
-                  ? "border-white/25 text-[#f5f1e8] hover:border-[#d8c39a] hover:bg-[#d8c39a] hover:text-[#211f1b]"
-                  : "border-[#211f1b]/20 text-[#211f1b] hover:border-[#b08a4a] hover:bg-[#b08a4a] hover:text-white"
+                  ? "border-white/25 text-[#f5f1e8]"
+                  : "border-[#211f1b]/20 text-[#211f1b]"
               }`}
             >
+              <span
+                aria-hidden="true"
+                className="h-2.5 w-2.5 shrink-0 rounded-full transition group-hover:scale-125"
+                style={{ backgroundColor: service.color }}
+              />
               {service.name}
             </a>
           ))}

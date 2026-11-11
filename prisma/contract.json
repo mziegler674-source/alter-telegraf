@@ -288,6 +288,20 @@
                   "kind": "scalar"
                 }
               },
+              "cardBrand": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "cardLast4": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "checkIn": {
                 "nullable": false,
                 "type": {
@@ -637,6 +651,12 @@
                 },
                 "cancelledAt": {
                   "column": "cancelledAt"
+                },
+                "cardBrand": {
+                  "column": "cardBrand"
+                },
+                "cardLast4": {
+                  "column": "cardLast4"
                 },
                 "checkIn": {
                   "column": "checkIn"
@@ -6112,6 +6132,16 @@
                   "nativeType": "timestamptz",
                   "nullable": true
                 },
+                "cardBrand": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": true
+                },
+                "cardLast4": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": true
+                },
                 "checkIn": {
                   "codecId": "pg/date-temporal@1",
                   "nativeType": "date",
@@ -10781,7 +10811,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "9d59143b657cf231e47c170e01773395c275c97c0ef148e54d735515afbb0bc0"
+    "storageHash": "81680afa0003442a2b44dd1f17a62b7eba781d755bbc519a24a96de2197d5893"
   },
   "capabilities": {
     "postgres": {

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 
+import { DetailModal } from "@/components/hotel-admin/DetailModal";
 import {
   Alert,
   Badge,
@@ -284,17 +285,16 @@ export default function GaestePage() {
       </div>
 
       {form && (
-        <Card className="mt-8">
-          <div className="flex items-center justify-between gap-4">
-            <h2 className="font-serif text-2xl">
-              {form.id ? "Stammdaten bearbeiten" : "Neuen Gast anlegen"}
-            </h2>
+        <DetailModal
+          titel={form.id ? "Stammdaten bearbeiten" : "Neuen Gast anlegen"}
+          onClose={() => setForm(null)}
+          aktionen={
             <Button variant="ghost" small onClick={() => setForm(null)}>
               Abbrechen
             </Button>
-          </div>
-
-          <div className="mt-6 grid gap-5 sm:grid-cols-2">
+          }
+        >
+          <div className="grid gap-5 sm:grid-cols-2">
             <Field label="Vorname" required>
               <input
                 className={inputClass}
@@ -427,7 +427,7 @@ export default function GaestePage() {
               </Button>
             )}
           </div>
-        </Card>
+        </DetailModal>
       )}
 
       <Card className="mt-8">
@@ -612,29 +612,32 @@ export default function GaestePage() {
       </section>
 
       {detail && (
-        <Card className="mt-8">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <h2 className="font-serif text-2xl">
-                {detail.firstName} {detail.lastName}
-              </h2>
-              <p className="mt-1 text-sm text-[#756f64]">
-                Gast-ID {detail.id} · angelegt am {formatDate(detail.createdAt)}
-              </p>
-            </div>
-
-            <div className="flex flex-wrap gap-2">
-              <Button small variant="secondary" onClick={() => bearbeiten(detail)}>
-                Bearbeiten
-              </Button>
-              <Button small variant="ghost" onClick={() => setDetail(null)}>
-                Schließen
-              </Button>
-            </div>
-          </div>
-
+        <DetailModal
+          titel={`${detail.firstName} ${detail.lastName}`}
+          unterzeile={`Gast-ID ${detail.id} · angelegt am ${formatDate(detail.createdAt)}`}
+          onClose={() => setDetail(null)}
+          aktionen={
+            /*
+              Bearbeiten schließt die Detailansicht und öffnet das
+              Formular - sonst erschiene es hinter dieser Ansicht und wäre
+              nicht zu sehen. Nach dem Speichern wird die Detailansicht mit
+              den neuen Werten wieder geöffnet.
+            */
+            <Button
+              small
+              variant="secondary"
+              onClick={() => {
+                const gast = detail;
+                setDetail(null);
+                bearbeiten(gast);
+              }}
+            >
+              Bearbeiten
+            </Button>
+          }
+        >
           {detail.duplicateOf && (
-            <div className="mt-5">
+            <div className="mb-5">
               <Alert kind="info">
                 Mögliche Dublette: gleiche E-Mail oder gleicher Name mit gleicher Telefonnummer
                 wie Gast-ID {detail.duplicateOf.join(", ")}. Zusammengeführt wird nichts
@@ -643,7 +646,7 @@ export default function GaestePage() {
             </div>
           )}
 
-          <div className="mt-6 grid gap-6 lg:grid-cols-2">
+          <div className="grid gap-6 lg:grid-cols-2">
             <div>
               <p className="text-xs font-bold uppercase tracking-wider text-[#756f64]">
                 Stammdaten
@@ -781,7 +784,7 @@ export default function GaestePage() {
               Zu den Buchungen →
             </a>
           </div>
-        </Card>
+        </DetailModal>
       )}
     </div>
   );

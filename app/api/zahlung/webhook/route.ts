@@ -89,11 +89,15 @@ function statusFor(type: string, status: string | null | undefined) {
   if (type === "setup_intent.succeeded") return "VERIFIED" as const;
   if (type === "setup_intent.setup_failed") return "FAILED" as const;
   if (type === "payment_intent.succeeded") return "CHARGED" as const;
-  if (type === "payment_intent.payment_failed") return "FAILED" as const;
+  if (type === "payment_intent.payment_failed") {
+    // Stripe meldet auch eine bloss bestaetigungspflichtige Belastung als
+    // payment_failed. Das ist KEINE Ablehnung - die Karte ist in Ordnung,
+    // es fehlt der zweite Schritt durch den Gast.
+    return status === "requires_action" ? ("PENDING" as const) : ("FAILED" as const);
+  }
+  if (type === "payment_intent.requires_action") return "PENDING" as const;
   if (type === "payment_method.detached") return "CANCELLED" as const;
 
-  // Unbekannte Ereignisse werden vermerkt, aber ändern nichts.
-  void status;
-
+  // Unbekannte Ereignisse werden vermerkt, ändern aber nichts.
   return null;
 }

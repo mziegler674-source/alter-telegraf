@@ -27,6 +27,13 @@ import {
 } from "@/lib/hotel/booking-service";
 import { calculateCancellationFee, readPolicySnapshot } from "@/lib/hotel/cancellation";
 import { enqueueAvailabilityForBooking } from "@/lib/hotel/channel/sync";
+import {
+  chargeBasis,
+  chargeCancellation,
+  chargeDecision,
+  evaluateChargeBasis,
+  releaseGuarantee,
+} from "@/lib/hotel/payment/guarantee";
 import { BOOKING_SOURCE_LABELS, type BookingSource, OPERATOR_SOURCES } from "@/lib/hotel/constants";
 import { createOperatorBooking, parseOperatorBooking } from "@/lib/hotel/operator-booking";
 import { sendHotelBookingConfirmation } from "@/lib/mail/notifications";
@@ -165,6 +172,12 @@ export async function GET() {
           provider: booking.paymentProvider,
           customerRef: booking.paymentCustomerRef,
           methodRef: booking.paymentMethodRef,
+          // Nur zur Wiedererkennung der Karte am Schreibtisch.
+          cardBrand: booking.cardBrand,
+          cardLast4: booking.cardLast4,
+          // Ob eine Belastung vertraglich traegt - aus denselben Angaben
+          // gerechnet wie serverseitig beim Belasten selbst.
+          basis: evaluateChargeBasis(booking),
           authorizedAt: booking.paymentAuthorizedAt ? String(booking.paymentAuthorizedAt) : null,
           chargedAt: booking.paymentChargedAt ? String(booking.paymentChargedAt) : null,
           depositDue: booking.depositDue === null ? null : String(booking.depositDue),
@@ -250,6 +263,9 @@ export async function PATCH(request: Request) {
     // Antwortet mit dem Ergebnis des Mailversands, falls einer stattfand.
     let mail: Awaited<ReturnType<typeof sendHotelBookingConfirmation>> = null;
 
+    // Ergebnis der Zahlungsaktionen, falls eine ausgefuehrt wurde.
+    let ergebnis: unknown = null;
+
     if (action === "confirm") {
       if (booking.status !== "PENDING") {
         throw new HttpError(409, "Nur offene Buchungen können bestätigt werden.");
@@ -287,12 +303,80 @@ export async function PATCH(request: Request) {
       await enqueueAvailabilityForBooking(booking.id);
     } else if (action === "assignRoom") {
       await assignRoom(hotel.id, booking.id, body);
+    } else if (action === "markNoShow") {
+      // Nichtanreise vermerken. Das ist eine eigene Feststellung und noch
+      // KEINE Belastung - die ist ein zweiter, ausdruecklicher Schritt.
+      if (booking.status === "NO_SHOW") {
+        throw new HttpError(409, "Die Buchung ist bereits als Nichtanreise vermerkt.");
+      }
+
+      if (!["PENDING", "CONFIRMED"].includes(String(booking.status))) {
+        throw new HttpError(
+          409,
+          "Nur offene oder bestätigte Buchungen können als Nichtanreise vermerkt werden."
+        );
+      }
+
+      await db.orm.hotel.Booking.where({ id }).update({
+        status: "NO_SHOW",
+        updatedAt: nowInstant(),
+      });
+
+      // Das Zimmer ist wieder verfuegbar.
+      await enqueueAvailabilityForBooking(booking.id);
+    } else if (action === "chargePreview") {
+      // Was duerfte heute belastet werden - und auf welcher Grundlage?
+      // Rein lesend; hier wird nichts belastet.
+      const noShow = booking.status === "NO_SHOW";
+
+      ergebnis = {
+        basis: await chargeBasis(booking.id),
+        decision: await chargeDecision(booking.id, { noShow }),
+        noShow,
+      };
+    } else if (action === "chargeFee") {
+      // Die Belastung selbst. Drei Dinge muessen zusammenkommen:
+      //   - eine ausdrueckliche Bestaetigung (confirm),
+      //   - der Betrag, den der Betrieb gesehen hat (confirmedAmount),
+      //   - die serverseitig geprueften Vertragsgrundlagen.
+      if (body.confirm !== true) {
+        throw new HttpError(
+          400,
+          "Eine Belastung muss ausdrücklich bestätigt werden."
+        );
+      }
+
+      const confirmedAmount =
+        typeof body.confirmedAmount === "string" ? body.confirmedAmount : null;
+
+      if (!confirmedAmount) {
+        throw new HttpError(
+          400,
+          "Bitte den angezeigten Betrag mitbestätigen."
+        );
+      }
+
+      ergebnis = await chargeCancellation(booking.id, {
+        noShow: booking.status === "NO_SHOW",
+        confirmedAmount,
+      });
+    } else if (action === "releaseGuarantee") {
+      // Die Kartenhinterlegung aufheben, etwa nach fristgerechter
+      // Stornierung. Loest die Methode beim Anbieter und setzt den Status.
+      const freigegeben = await releaseGuarantee(booking.id);
+
+      if (!freigegeben) {
+        throw new HttpError(409, "Für diese Buchung ist keine Karte hinterlegt.");
+      }
+
+      ergebnis = { released: true };
     } else {
       throw new HttpError(400, "Unbekannte Aktion.");
     }
 
     return NextResponse.json({
       success: true,
+      ...(ergebnis === null ? {} : { result: ergebnis }),
       mail: mail ? { status: mail.status, error: mail.error, attempt: mail.attempt } : null,
       sources: OPERATOR_SOURCES,
     });

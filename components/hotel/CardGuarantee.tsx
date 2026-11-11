@@ -107,10 +107,30 @@ export function CardGuarantee({
   const elements = useRef<ReturnType<StripeLike["elements"]> | null>(null);
   const stripe = useRef<StripeLike | null>(null);
 
+  // Der Name geht an Stripe mit, soll den Vorgang aber nicht neu starten -
+  // sonst entstuende bei jedem Tastendruck im Namensfeld ein neuer Anlauf.
+  // Ueber eine Referenz bleibt der jeweils aktuelle Wert verfuegbar, ohne
+  // den Effekt auszuloesen.
+  // Beim Einhaengen traegt die Referenz bereits den aktuellen Namen;
+  // spaetere Aenderungen werden nachgefuehrt, ohne etwas auszuloesen.
+  const nameRef = useRef(name);
+
+  useEffect(() => {
+    nameRef.current = name;
+  }, [name]);
+
+  // Die Identitaet des Gastes haengt an der E-Mail, nicht an ihrer
+  // Schreibweise. Nur wenn sich DIESE aendert, ist ein neuer Vorgang
+  // fachlich gerechtfertigt.
+  const identitaet = email.trim().toLowerCase();
+
   useEffect(() => {
     let aktiv = true;
 
-    vorbereiten(email, name)
+    // Wiederholte Aufrufe sind unschaedlich: Der Server sucht Kunde und
+    // SetupIntent wieder, statt neue anzulegen. Diese Komponente verlaesst
+    // sich also nicht darauf, genau einmal zu laufen.
+    vorbereiten(identitaet, nameRef.current)
       .then((ergebnis) => {
         if (!aktiv) return;
 
@@ -131,7 +151,7 @@ export function CardGuarantee({
     return () => {
       aktiv = false;
     };
-  }, [email, name]);
+  }, [identitaet]);
 
   useEffect(() => {
     if (status !== "bereit") {
@@ -198,9 +218,24 @@ export function CardGuarantee({
         </p>
       )}
 
-      <p className="mt-3 text-xs text-[#756f64]">
-        Ihre Kartendaten werden direkt an unseren Zahlungsdienstleister übertragen. Das Hotel
-        speichert weder Kartennummer noch Prüfziffer.
+      {/*
+        Der Gast soll vor der Eingabe wissen, WER die Karte verarbeitet und
+        WIE er die Garantie wieder loswird. Bisher stand hier nur
+        "unserem Zahlungsdienstleister" - der Name fehlte, obwohl die
+        Datenschutzerklaerung ihn nennt, und die Beendigung kam gar nicht vor.
+      */}
+      <p className="mt-3 text-xs leading-5 text-[#756f64]">
+        Die Eingabe erfolgt in einem Feld, das Stripe Payments Europe, Ltd.
+        bereitstellt; Ihre Kartendaten gehen direkt dorthin. Das Hotel
+        speichert davon nur Kartenmarke und die letzten vier Ziffern – weder
+        die vollständige Nummer noch die Prüfziffer oder das Ablaufdatum. Die
+        Garantie endet, sobald der Aufenthalt abgewickelt ist und keine
+        Stornogebühr mehr offen ist; Sie können die Beendigung jederzeit beim
+        Hotel verlangen. Einzelheiten stehen in der{" "}
+        <a href="/datenschutz" className="underline">
+          Datenschutzerklärung
+        </a>
+        .
       </p>
     </div>
   );

@@ -479,6 +479,8 @@ async function preview(hotelId: number, timezone: string, body: Body) {
         nights,
         nightPrices,
         persons,
+        adults: persons,
+        children: 0,
         breakfast,
         breakfastPrice,
         promotions,

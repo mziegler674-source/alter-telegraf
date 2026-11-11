@@ -12,6 +12,14 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+
+    // Von Prisma erzeugte Vertragsartefakte. Sie sind versioniert, damit
+    // der Migrationsgraph nachvollziehbar bleibt, aber sie sind generiert:
+    // Regeln fuer handgeschriebenen Code (ungenutzte Namen, leere
+    // Objekttypen) gehoeren nicht darauf angewendet. Sie machten 326 der
+    // 329 Lint-Befunde aus und verdeckten die echten.
+    "migrations/snapshots/**",
+    "prisma/contract.d.ts",
   ]),
 ]);
 

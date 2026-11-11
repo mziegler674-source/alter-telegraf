@@ -5,6 +5,7 @@ import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 
 import { db } from "@/prisma/db";
+import { ROLES, type Role } from "@/lib/admin-api";
 import { verifySession } from "@/lib/auth";
 
 async function getAuthenticatedUser() {
@@ -25,7 +26,14 @@ async function getAuthenticatedUser() {
     id: session.userId,
   });
 
-  return user ?? null;
+  // Eine unbekannte oder leere Rolle gilt als nicht berechtigt - wie in
+  // lib/admin-api.ts. Ein Konto ohne gepflegte Rolle darf nichts
+  // verwalten, auch nicht im Restaurantbereich.
+  if (!user || !ROLES.includes(user.role as Role)) {
+    return null;
+  }
+
+  return user;
 }
 
 export async function GET() {

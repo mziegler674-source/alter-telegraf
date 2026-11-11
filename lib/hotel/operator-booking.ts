@@ -315,6 +315,8 @@ export async function createOperatorBooking(
       nights: naechte,
       nightPrices,
       persons: personen,
+      adults: input.adults,
+      children: input.children,
       breakfast: input.breakfast,
       breakfastPrice: context.breakfast ? String(context.breakfast.price) : null,
       promotions: context.promotions,

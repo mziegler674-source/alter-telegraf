@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 
+import { DetailModal } from "@/components/hotel-admin/DetailModal";
 import {
   Alert,
   Badge,
@@ -54,6 +55,13 @@ type Booking = {
     provider: string | null;
     customerRef: string | null;
     methodRef: string | null;
+    /** Kartenmarke und letzte vier Stellen - nie mehr. */
+    cardBrand: string | null;
+    cardLast4: string | null;
+    /** Traegt eine Belastung vertraglich? Serverseitig entschieden. */
+    basis:
+      | { ok: true; policyName: string; consentAt: string; displayConfirmed: boolean }
+      | { ok: false; grund: string };
     authorizedAt: string | null;
     chargedAt: string | null;
     depositDue: string | null;
@@ -212,6 +220,16 @@ const formatDateTime = (value: string) =>
 
 type PatchResponse = {
   mail: { status: string; error: string | null; attempt: number } | null;
+  /** Ergebnis der Zahlungsaktionen, falls eine ausgefuehrt wurde. */
+  result?: {
+    basis?: { ok: boolean; grund?: string; policyName?: string; consentAt?: string };
+    decision?: { allowed: boolean; amount: string; reason: string };
+    noShow?: boolean;
+    outcome?: "SUCCEEDED" | "REQUIRES_ACTION" | "DECLINED";
+    amount?: string;
+    nextStep?: string;
+    released?: boolean;
+  };
 };
 
 /**
@@ -283,6 +301,102 @@ export default function BookingsAdminPage() {
     applyResult(await fetchBookings());
     setBusy(false);
     setSuccess(typeof message === "string" ? message : message(result.data));
+  }
+
+  /**
+   * Belastung in zwei Schritten.
+   *
+   * Schritt 1 holt die VORSCHAU vom Server: Betrag, Begruendung und die
+   * Vertragsgrundlage. Hier wird nichts gerechnet - der Browser zeigt nur
+   * an, was der Server entschieden hat.
+   *
+   * Schritt 2 schickt genau diesen Betrag zurueck. Der Server rechnet ihn
+   * erneut und belastet nur, wenn beides uebereinstimmt. Eine Belastung
+   * ueber einen anderen Betrag als den bestaetigten kann so nicht
+   * entstehen.
+   */
+  async function belastungVorbereiten(booking: Booking) {
+    setBusy(true);
+    setError("");
+    setSuccess("");
+
+    const vorschau = await apiRequest<PatchResponse>(
+      "/api/admin/hotel/buchungen",
+      "PATCH",
+      { id: booking.id, action: "chargePreview" }
+    );
+
+    setBusy(false);
+
+    if (!vorschau.ok) {
+      setError(vorschau.error);
+      return;
+    }
+
+    const basis = vorschau.data.result?.basis;
+    const entscheidung = vorschau.data.result?.decision;
+
+    if (!basis?.ok) {
+      setError(
+        `Es wird nichts belastet: ${basis?.grund ?? "Die Vertragsgrundlage ist nicht nachgewiesen."}`
+      );
+      return;
+    }
+
+    if (!entscheidung?.allowed) {
+      setError(
+        `Es wird nichts belastet: ${entscheidung?.reason ?? "Eine Belastung ist nicht zulässig."}`
+      );
+      return;
+    }
+
+    const betrag = entscheidung.amount;
+
+    const bestaetigt = window.confirm(
+      [
+        `Buchung ${booking.bookingNumber}`,
+        "",
+        `Zu belastender Betrag: ${formatMoney(betrag)}`,
+        `Grund: ${entscheidung.reason}`,
+        "",
+        "Vertragsgrundlage:",
+        `  Stornobedingungen: ${basis.policyName ?? "–"}`,
+        `  Zustimmung des Gastes: ${
+          basis.consentAt ? new Date(basis.consentAt).toLocaleString("de-AT") : "–"
+        }`,
+        vorschau.data.result?.noShow ? "  Grundlage: Nichtanreise" : "",
+        "",
+        "Diese Karte jetzt belasten?",
+      ]
+        .filter((zeile) => zeile !== "")
+        .join(String.fromCharCode(10))
+    );
+
+    if (!bestaetigt) return;
+
+    await run(
+      {
+        id: booking.id,
+        action: "chargeFee",
+        confirm: true,
+        confirmedAmount: betrag,
+      },
+      (antwort) => {
+        const ausgang = antwort.result?.outcome;
+
+        if (ausgang === "SUCCEEDED") {
+          return `${formatMoney(betrag)} wurden für ${booking.bookingNumber} eingezogen.`;
+        }
+
+        // Kein Erfolg, aber auch kein Fehler des Systems: Der Gast muss
+        // bestaetigen oder die Bank hat abgelehnt. Beides steht ausdrueck-
+        // lich da, damit der Betrieb weiss, was zu tun ist.
+        return (
+          antwort.result?.nextStep ??
+          `Die Belastung von ${booking.bookingNumber} war nicht erfolgreich.`
+        );
+      }
+    );
   }
 
   const roomTypeName = (id: number) =>
@@ -676,12 +790,19 @@ export default function BookingsAdminPage() {
             {bookings
               .filter((booking) => booking.id === openId)
               .map((booking) => (
-                <div key={booking.id} className="border-t border-[#211f1b]/10 bg-[#f5f1e8] p-6">
+                <DetailModal
+                  key={booking.id}
+                  titel={`Buchung ${booking.bookingNumber}`}
+                  unterzeile={`${booking.guest.firstName} ${booking.guest.lastName} · ${STATUS_LABELS[booking.status] ?? booking.status}`}
+                  onClose={() => setOpenId(null)}
+                >
                   <div className="grid gap-6 lg:grid-cols-2">
                     <div>
-                      <h3 className="font-serif text-xl">Buchung {booking.bookingNumber}</h3>
+                      <p className="text-xs font-bold uppercase tracking-wider text-[#756f64]">
+                        Übersicht
+                      </p>
 
-                      <dl className="mt-4 space-y-2 text-sm">
+                      <dl className="mt-3 space-y-2 text-sm">
                         {[
                           ["Gast", `${booking.guest.firstName} ${booking.guest.lastName}`],
                           ["E-Mail", booking.guest.email],
@@ -716,6 +837,12 @@ export default function BookingsAdminPage() {
                               ["Anbieter", booking.payment?.provider ?? "–"],
                               ["Kundenreferenz", booking.payment?.customerRef ?? "–"],
                               ["Kartenreferenz", booking.payment?.methodRef ?? "–"],
+                              [
+                                "Karte",
+                                booking.payment?.cardBrand && booking.payment?.cardLast4
+                                  ? `${booking.payment.cardBrand.toUpperCase()} ···· ${booking.payment.cardLast4}`
+                                  : "–",
+                              ],
                               [
                                 "Karte hinterlegt",
                                 booking.payment?.authorizedAt
@@ -1007,10 +1134,96 @@ export default function BookingsAdminPage() {
                             Stornieren
                           </Button>
                         )}
+
+                        {/* Nichtanreise vermerken. Das ist eine eigene
+                            Feststellung und noch KEINE Belastung. */}
+                        {["PENDING", "CONFIRMED"].includes(booking.status) && (
+                          <Button
+                            variant="secondary"
+                            disabled={busy}
+                            onClick={() => {
+                              if (
+                                !window.confirm(
+                                  `Buchung ${booking.bookingNumber} als Nichtanreise vermerken? Das Zimmer wird wieder freigegeben. Eine Gebühr wird dadurch NICHT eingezogen.`
+                                )
+                              ) {
+                                return;
+                              }
+
+                              run(
+                                { id: booking.id, action: "markNoShow" },
+                                `Buchung ${booking.bookingNumber} ist als Nichtanreise vermerkt.`
+                              );
+                            }}
+                          >
+                            Nichtanreise vermerken
+                          </Button>
+                        )}
+
+                        {/* Belastung: immer zuerst die Vorschau. Der Betrieb
+                            sieht Betrag und Vertragsgrundlage, bevor er
+                            bestaetigt - und bestaetigt dann genau diesen
+                            Betrag, den der Server erneut prueft. */}
+                        {/* Angeboten wird die Belastung nur, wenn der Server
+                            sie auch zulassen wuerde. Die Grundlage kommt
+                            fertig geprueft aus der Antwort - hier wird
+                            nichts nachgerechnet.
+
+                            Drei Zustaende, drei Anzeigen:
+                              bereits belastet  -> nichts
+                              Vorgang laeuft    -> Hinweis, kein Button
+                              sonst             -> Button */}
+                        {booking.paymentMethod === "CARD_GUARANTEE" &&
+                          !booking.payment?.chargedAt &&
+                          booking.paymentStatus === "PENDING" && (
+                            <p className="w-full rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+                              Eine Belastung wartet auf die Bestätigung des Gastes.
+                              Solange sie offen ist, wird keine zweite ausgelöst.
+                            </p>
+                          )}
+
+                        {booking.paymentMethod === "CARD_GUARANTEE" &&
+                          !booking.payment?.chargedAt &&
+                          booking.paymentStatus !== "PENDING" && (
+                            <Button
+                              variant="danger"
+                              disabled={busy}
+                              onClick={() => belastungVorbereiten(booking)}
+                            >
+                              {booking.paymentStatus === "FAILED"
+                                ? "Stornogebühr erneut einziehen …"
+                                : "Stornogebühr einziehen …"}
+                            </Button>
+                          )}
+
+                        {booking.paymentMethod === "CARD_GUARANTEE" &&
+                          booking.payment?.methodRef &&
+                          !booking.payment?.chargedAt && (
+                            <Button
+                              variant="secondary"
+                              disabled={busy}
+                              onClick={() => {
+                                if (
+                                  !window.confirm(
+                                    `Kartengarantie für ${booking.bookingNumber} freigeben? Die Karte wird beim Zahlungsdienstleister gelöst und steht danach nicht mehr zur Verfügung.`
+                                  )
+                                ) {
+                                  return;
+                                }
+
+                                run(
+                                  { id: booking.id, action: "releaseGuarantee" },
+                                  `Die Kartengarantie zu ${booking.bookingNumber} wurde freigegeben.`
+                                );
+                              }}
+                            >
+                              Kartengarantie freigeben
+                            </Button>
+                          )}
                       </div>
                     </div>
                   </div>
-                </div>
+                </DetailModal>
               ))}
           </div>
         )}

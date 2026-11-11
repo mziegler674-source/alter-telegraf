@@ -1,10 +1,26 @@
+import type { Metadata } from "next";
+
 import { DeliveryButtons } from "@/components/DeliveryLinks";
 import Navbar from "@/components/Navbar";
 import ReservationWidget from "@/components/ReservationWidget";
 import GoogleMap from "@/components/GoogleMap";
-import { MENU_CARDS } from "@/lib/menu/cards";
+import { LegalLinks } from "@/components/SiteFooter";
+import { cardsForScope } from "@/lib/menu/cards";
 import { db } from "@/prisma/db";
 import { formatMoney } from "@/lib/money";
+
+export const metadata: Metadata = {
+  title: "Restaurant & Hendl-Eck",
+  description:
+    "Hendl-Eck Alter Telegraf in Graz: traditionelle österreichische Küche, durchgehend warme Küche und Gastgarten. Speisekarte und Tischreservierung.",
+  alternates: { canonical: "/restaurant" },
+  openGraph: {
+    title: "Hendl-Eck Alter Telegraf Graz",
+    description:
+      "Traditionelle österreichische Küche, durchgehend warme Küche und Gastgarten.",
+    url: "/restaurant",
+  },
+};
 
 export const dynamic = "force-dynamic";
 
@@ -50,7 +66,9 @@ async function getMenuCards() {
     stored.filter((card) => card.fileName).map((card) => card.slug)
   );
 
-  return MENU_CARDS.map((card, index) => ({
+  // Nur die Karten der Speisekarte im Haus. Die Gassenkarte gehoert in den
+  // Gassenverkauf und wird dort gezeigt.
+  return cardsForScope("SPEISEKARTE").map((card, index) => ({
     number: String(index + 1).padStart(2, "0"),
     title: card.title,
     text: card.teaser,
@@ -71,10 +89,13 @@ export default async function RestaurantPage() {
             HERO
         ========================================================= */}
         <section className="relative flex min-h-screen items-end overflow-hidden bg-[#211f1b]">
+          {/* object-position statt der Vorgabe "center": Am Handy bliebe
+              sonst nur die Bildmitte stehen und der Schriftzug des Hauses
+              faellt weg. */}
           <img
             src="/images/haus-strasse.jpg"
             alt="Hendl-Eck Alter Telegraf an der Grabenstraße in Graz"
-            className="absolute inset-0 h-full w-full object-cover"
+            className="absolute inset-0 h-full w-full object-cover object-[50%_45%]"
           />
 
           {/* cinematic overlay */}
@@ -170,6 +191,13 @@ export default async function RestaurantPage() {
                   <p>
                     Das Hendl-Eck im Alten Telegraf gehört seit über 80 Jahren
                     zur Grazer Wirtshauskultur.
+                  </p>
+
+                  <p>
+                    Wir sind ein Familienbetrieb. Wirtshaus und Hotel liegen
+                    unter einem Dach, und geführt wird beides von unserer
+                    Familie – wer bei uns isst, wird meist von denselben
+                    Menschen begrüßt, die auch die Zimmer vergeben.
                   </p>
 
                   <p>
@@ -302,10 +330,10 @@ export default async function RestaurantPage() {
 
                 <div className="mt-9 flex flex-wrap gap-3">
                   <a
-                    href="/restaurant/gaesteverkauf"
+                    href="/restaurant/gassenverkauf"
                     className="inline-flex items-center gap-3 rounded-full bg-[#d8c39a] px-6 py-3.5 text-xs font-bold uppercase tracking-[0.16em] text-[#211f1b] transition hover:bg-[#e6d5b2]"
                   >
-                    Gästeverkauf
+                    Gassenverkauf
                     <span>→</span>
                   </a>
 
@@ -328,9 +356,15 @@ export default async function RestaurantPage() {
                           {item.number}
                         </span>
 
-                        <span className="text-white/20 transition duration-300 group-hover:translate-x-1 group-hover:text-[#d8c39a]">
-                          ↗
-                        </span>
+                        {/* Der Pfeil steht nur auf einer Kachel, die sich
+                            wirklich oeffnet. Zuvor trug ihn auch die Kachel
+                            ohne hinterlegte PDF und versprach damit einen
+                            Verweis, den es nicht gibt. */}
+                        {item.href ? (
+                          <span className="text-white/20 transition duration-300 group-hover:translate-x-1 group-hover:text-[#d8c39a]">
+                            ↗
+                          </span>
+                        ) : null}
                       </div>
 
                       <h3 className="mt-14 font-serif text-2xl text-[#f5f1e8] sm:text-3xl">
@@ -340,11 +374,22 @@ export default async function RestaurantPage() {
                       <p className="mt-4 text-sm leading-6 text-white/45">
                         {item.text}
                       </p>
+
+                      {/* Eine Behauptung ueber den Grund waere erfunden -
+                          die Kachel sagt nur, was nachpruefbar ist. */}
+                      {item.href ? null : (
+                        <p className="mt-4 text-xs tracking-[0.12em] text-white/30 uppercase">
+                          Derzeit nicht als PDF verfügbar
+                        </p>
+                      )}
                     </>
                   );
 
-                  const className =
-                    "group border-b border-white/10 p-7 transition duration-300 hover:bg-white/[0.035] sm:p-9";
+                  // Der Mauszeiger-Effekt gehoert nur auf eine Kachel, die
+                  // sich oeffnet.
+                  const className = item.href
+                    ? "group border-b border-white/10 p-7 transition duration-300 hover:bg-white/[0.035] sm:p-9"
+                    : "border-b border-white/10 p-7 sm:p-9";
 
                   // Ohne hinterlegte PDF bleibt die Kachel wie bisher nicht klickbar.
                   return item.href ? (
@@ -493,6 +538,8 @@ export default async function RestaurantPage() {
                 <p className="mt-8 max-w-xl text-lg leading-8 text-[#756f64]">
                   Unser Gastgarten liegt ruhig im Innenhof und lädt dazu ein,
                   bei gutem Essen einfach ein wenig länger sitzen zu bleiben.
+                  Im Sommer ist er der Platz, an dem Hausgäste und Grazer
+                  Stammgäste am selben Tisch sitzen.
                 </p>
 
                 <div className="mt-10 grid grid-cols-2 gap-6 border-t border-[#211f1b]/10 pt-7">
@@ -524,7 +571,7 @@ export default async function RestaurantPage() {
                     <img
                       src="/images/Gastgarten.jpg"
                       alt="Gastgarten des Hendl-Eck Alter Telegraf"
-                      className="h-[420px] w-full object-cover transition duration-700 hover:scale-[1.02] sm:h-[560px]"
+                      className="h-[420px] w-full object-cover object-[50%_55%] transition duration-700 hover:scale-[1.02] sm:h-[560px]"
                     />
                   </div>
 
@@ -689,6 +736,10 @@ export default async function RestaurantPage() {
                 Kontakt
               </a>
             </div>
+          </div>
+
+          <div className="mx-auto mt-8 max-w-7xl border-t border-white/10 pt-8">
+            <LegalLinks />
           </div>
         </footer>
       </main>
