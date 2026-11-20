@@ -1,0 +1,51 @@
+# Alter Telegraf – Laravel/MySQL
+
+Neue Fassung der Website und des Hotel-PMS von Alter Telegraf auf Laravel 13, PHP 8.4 und MySQL 8. Sie ist für Managed PHP Hosting gebaut, ohne VPS und ohne Node.js-Server.
+
+> **Stand:** Etappe 1 (Grundstruktur, abgenommen) und Etappe 2 (Buchungskern) – siehe [docs/FORTSCHRITT.md](docs/FORTSCHRITT.md).
+> Die bestehende Next.js-Anwendung im übergeordneten Verzeichnis bleibt unverändert und ist die fachliche Referenz (Commit `acb5aae`).
+
+## Schnellstart (Windows)
+
+Voraussetzungen: PHP ≥ 8.3, Composer, Docker Desktop. Node.js ist nur für den Asset-Build nötig. Einzelheiten stehen in [docs/INSTALLATION.md](docs/INSTALLATION.md).
+
+```powershell
+cd migration\laravel-app
+powershell -ExecutionPolicy Bypass -File scripts\setup-dev.ps1
+php artisan admin:create --email=ihre@adresse.at    # einmalig, Passwort wird verdeckt abgefragt
+php artisan serve                                     # http://localhost:8000/login
+```
+
+Das Skript ist mehrfach ausführbar und überschreibt weder `.env` noch Schlüssel, Daten oder Konten.
+
+## Wichtigste Regeln
+
+- **Nur die Testdatenbank.** Außerhalb von `APP_ENV=production` spricht die Anwendung ausschließlich mit `alter_telegraf_test_mysql` auf `127.0.0.1`. Jede andere Konfiguration bricht ab (`App\Support\DatabaseGuard`).
+- **Keine Secrets im Repository.** `.env`, `.env.testing` und `docker/testdb/.env` sind gitignored. `.env.example` enthält nur Platzhalter.
+- **Keine Konten in Seedern.** Admin-Konten entstehen nur über `php artisan admin:create`. Ein vorhandenes Konto wird ohne `--reset-password` nie verändert.
+- **Kein echter Versand, keine echten Zahlungen** in der Entwicklung: `MAIL_MAILER=log`, Stripe nur mit Testschlüsseln.
+
+## Häufige Befehle
+
+| Befehl | Zweck |
+|---|---|
+| `php artisan test` | Alle Tests gegen `alter_telegraf_test_mysql`. **Leert die Datenbank.** |
+| `php artisan migrate` | Schema aktualisieren |
+| `php artisan db:seed` | Grunddaten (ohne Konten) |
+| `php artisan admin:create --email=…` | Konto anlegen |
+| `php artisan admin:create --email=… --reset-password` | Passwort neu setzen |
+| `php artisan admin:create --email=alt@… --rename-to=neu@…` | Konto umbenennen |
+| `npm run build` | CSS/JS nach `public/build` bauen |
+| `powershell -File scripts\testdb-up.ps1` | Testdatenbank starten |
+
+## Dokumentation
+
+| Datei | Inhalt |
+|---|---|
+| [docs/FORTSCHRITT.md](docs/FORTSCHRITT.md) | Status jeder Funktion (implementiert vs. getestet) |
+| [docs/MIGRATION_MASTERPLAN.md](docs/MIGRATION_MASTERPLAN.md) | Ziel, Entscheidungen, Etappen, Freigaben |
+| [docs/FEATURE_INVENTORY.md](docs/FEATURE_INVENTORY.md) | Alle Funktionen der Quelle mit Zielumsetzung |
+| [docs/DATABASE_MAPPING.md](docs/DATABASE_MAPPING.md) | Tabellen, Typen, Abweichungen PostgreSQL ↔ MySQL |
+| [docs/API_MAPPING.md](docs/API_MAPPING.md) | Alle URLs und Endpunkte, Routing-Konzept |
+| [docs/BOOKING_CONCURRENCY.md](docs/BOOKING_CONCURRENCY.md) | Doppelbuchungsschutz: Isolationsstufe, Sperre, Transaktionsgrenzen, Paralleltests |
+| [docs/INSTALLATION.md](docs/INSTALLATION.md) | Einrichtung auf einem neuen Windows-PC |

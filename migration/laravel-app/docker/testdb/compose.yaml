@@ -1,0 +1,41 @@
+# Isolierte MySQL-Testdatenbank fuer die Laravel-Migration von Alter Telegraf.
+#
+# - Ausschliesslich lokal: Der Port ist nur an 127.0.0.1 gebunden.
+# - Eigener Container, eigenes Volume - beruehrt weder XAMPP noch den
+#   vorhandenen PostgreSQL-Container noch eine Produktionsdatenbank.
+# - Die Zugangsdaten stehen in docker/testdb/.env (gitignored) und werden
+#   von scripts/testdb-up.ps1 zufaellig erzeugt.
+#
+# Start:  powershell -ExecutionPolicy Bypass -File scripts/testdb-up.ps1
+# Stopp:  docker compose -f docker/testdb/compose.yaml --env-file docker/testdb/.env stop
+
+name: alter-telegraf-testdb
+
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: alter-telegraf-test-mysql
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${TESTDB_PORT:-3307}:3306"
+    environment:
+      MYSQL_DATABASE: alter_telegraf_test_mysql
+      MYSQL_USER: ${TESTDB_USER:?TESTDB_USER fehlt}
+      MYSQL_PASSWORD: ${TESTDB_PASSWORD:?TESTDB_PASSWORD fehlt}
+      MYSQL_ROOT_PASSWORD: ${TESTDB_ROOT_PASSWORD:?TESTDB_ROOT_PASSWORD fehlt}
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_as_cs
+      - --default-time-zone=+00:00
+      - --sql-mode=STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION,ONLY_FULL_GROUP_BY
+    volumes:
+      - testdb-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 3s
+      timeout: 5s
+      retries: 40
+
+volumes:
+  testdb-data:
+    name: alter-telegraf-test-mysql-data

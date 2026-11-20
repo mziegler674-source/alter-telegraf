@@ -1,0 +1,101 @@
+/* Uebertragen aus app/globals.css der Next.js-Anwendung (Stand acb5aae). */
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source '../views/**/*.blade.php';
+@source '../js/**/*.js';
+
+:root {
+    --background: #f5f1e8;
+    --foreground: #211f1b;
+    --dark: #211f1b;
+    --cream: #f5f1e8;
+    --gold: #b08a4a;
+    --muted: #756f64;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+[x-cloak] {
+    display: none !important;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    margin: 0;
+    background: var(--background);
+    color: var(--foreground);
+    font-family: Arial, Helvetica, sans-serif;
+}
+
+h1,
+h2,
+h3 {
+    font-family: Georgia, "Times New Roman", serif;
+}
+
+button,
+a {
+    transition: all 0.25s ease;
+}
+
+/* Rechtliche Seiten (in der Quelle: LegalShell). */
+.legal h3 {
+    font-size: 1.0625rem;
+    font-weight: 600;
+    margin: 1.5rem 0 0.5rem;
+}
+
+.legal a {
+    color: #315c45;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.legal a:hover {
+    color: #211f1b;
+}
+
+.legal ul,
+.legal ol {
+    margin: 0;
+    padding-left: 1.5rem;
+    display: grid;
+    gap: 0.5rem;
+}
+
+.legal ul {
+    list-style: disc;
+}
+
+.legal ol {
+    list-style: decimal;
+}
+
+.legal dl {
+    display: grid;
+    gap: 0.75rem;
+    margin: 0;
+}
+
+@media (min-width: 640px) {
+    .legal dl {
+        grid-template-columns: 14rem 1fr;
+        gap: 0.75rem 1.5rem;
+    }
+}
+
+.legal dt {
+    font-weight: 600;
+    color: #211f1b;
+}
+
+.legal dd {
+    margin: 0;
+}
