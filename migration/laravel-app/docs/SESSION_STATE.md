@@ -39,7 +39,7 @@ Letzte Aktualisierung: **22.11.2026**
 | 8 | E-Mail | GETESTET |
 | 9 | Sicherheit, dazu L1 und Weiterleitungen | GETESTET (`aa76007`) |
 | 10 | Datenübernahme | **vorbereitet und GETESTET** mit künstlichen Daten (`cd90c87`). **Nicht ausgeführt.** |
-| 11 | Hosting und Deployment | **vorbereitet und GETESTET** (Commit siehe unten). **Nicht deployt.** |
+| 11 | Hosting und Deployment | **vorbereitet und GETESTET** (`b7b2bad`). **Nicht deployt.** |
 
 ## Letzter vollständiger Testlauf (22.11.2026, nach Etappe 11)
 
@@ -84,7 +84,18 @@ Letzte Aktualisierung: **22.11.2026**
 
 ## Aktueller Arbeitsschritt
 
-Commit Etappe 11, danach Probelauf `scripts/build-release.ps1` gegen den neuen Commit (Paket bauen und prüfen, nicht veröffentlichen).
+**Abgeschlossen.** Etappe 11 ist committet (`b7b2bad`).
+
+Probelauf `scripts/build-release.ps1` gegen `b7b2bad`:
+- Paket 15,1 MB, SHA-256 stimmt.
+- Enthalten: `artisan`, `public/build`, `vendor`, `.env.production.example`, `docs/HOSTING.md`.
+- **Nicht** enthalten: `.env`, `.env.example`, `tests/`, `docker/`, `vendor/phpunit`, `node_modules`, Exportwerkzeug, Protokolle.
+- Startprobe aus dem Paket:
+  - Ohne `.env` mit `APP_ENV=production` verweigert `DatabaseGuard` den Start (gewollt).
+  - Mit `APP_ENV=local` starten alle Befehle.
+- Das Paket wurde nicht veröffentlicht.
+
+Damit ist alles technisch Mögliche ohne Zugangsdaten und Freigaben erledigt (siehe nächster Abschnitt).
 
 ## Was danach noch offen ist (alles braucht Zugangsdaten oder Entscheidungen des Betreibers)
 

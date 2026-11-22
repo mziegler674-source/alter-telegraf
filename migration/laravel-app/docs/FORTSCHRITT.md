@@ -306,7 +306,7 @@ Anleitung, Anforderungen und Go-live-Checkliste: [HOSTING.md](HOSTING.md).
 | Vertrauenswürdige Proxys (`TRUSTED_PROXIES`, `config/trustedproxy.php`, config:cache-fest). Gefälschte `X-Forwarded-*` fremder Absender werden ignoriert. | GETESTET | `OperationsReadinessTest` (4 Tests), zusätzlich mit echtem HTTP-Server (`artisan serve`, 3 Fälle über `Location`) |
 | Betriebsprüfung `php artisan betrieb:pruefen` (nur lesend, keine Geheimnisse in der Ausgabe): Anwendung, PHP und Erweiterungen, MySQL (Version, Kollation, `max_allowed_packet`, Zeitzone), Mail (kein `log`, STARTTLS), Stripe (Modus, Live-Freigabe, Webhook), Kanal, Cron, Dateien | GETESTET | `OperationsReadinessTest` |
 | Vorlage `.env.production.example` ohne Werte | vorhanden | – |
-| Deployment-Paket `scripts/build-release.ps1` aus einem Commit (`git archive`), `composer --no-dev`, mit Selbstprüfung und SHA-256. Lädt nichts hoch. | GETESTET | Paketbau mit Prüfung, siehe SESSION_STATE.md |
+| Deployment-Paket `scripts/build-release.ps1` aus einem Commit (`git archive`), `composer --no-dev`, mit Selbstprüfung und SHA-256. Lädt nichts hoch. | GETESTET | Probelauf gegen `b7b2bad`: 15,1 MB, ohne `.env`/Tests/Entwicklungspakete, Startprobe erfolgreich (SESSION_STATE.md) |
 | Cron `schedule:run` (Kanal-Lauf 04:00 UTC) | GETESTET | `ChannelSyncTest` |
 | Sicherung und Wiederherstellung (`mysqldump --single-transaction --hex-blob`) | GETESTET | `tests/Migration/backup-restore.ps1`: Testdatenbank verworfen (0 Tabellen), eingespielt, feldgenauer Abgleich inklusive Binärdaten, Kollation erhalten |
 | H1: Hinweis „.env“ statt „.env.local“ auf der Kanalseite | GETESTET | Browser 12/12 (gezielt normalisiert) |
