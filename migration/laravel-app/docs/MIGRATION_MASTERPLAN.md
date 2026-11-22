@@ -47,7 +47,7 @@ Stand der Etappen: 22.11.2026. Einzelheiten und Belege stehen in FORTSCHRITT.md,
 | 8 | E-Mail: Vorlagen, Versandprotokoll, kein Versand ohne SMTP | GETESTET (STARTTLS-Pflicht mit Etappe 9) |
 | 9 | Sicherheit: Header, Fehlerseiten, Upload-Prüfung, Log-Hygiene, Sicherheitsreview | GETESTET (22.11.) |
 | 10 | Datenübernahme: Skript PostgreSQL → MySQL, nur gegen eine freigegebene Kopie bzw. anonymisierte Daten, Abgleich von Anzahlen, Summen und Beziehungen | **vorbereitet und GETESTET** (künstliche Daten, PostgreSQL 17 mit A's Schema). Ausführung mit echten Daten braucht eine **Freigabe**, siehe DATENUEBERNAHME.md. |
-| 11 | Hosting: Checkliste, Deployment-Paket, Anleitung, Cronjobs | OFFEN. Wird nur vorbereitet, **kein Deployment**. |
+| 11 | Hosting: Checkliste, Deployment-Paket, Anleitung, Cronjobs | **vorbereitet und GETESTET** (Paket, Betriebsprüfung, Proxy, Sicherung). **Kein Deployment**, siehe HOSTING.md. |
 
 Die Reihenfolge stellt den Buchungskern (2) vor die Website (3), weil Website, Verwaltung und Zahlung darauf aufbauen. Teile von 5, 7 und 8 wurden vorgezogen, weil die Verwaltung sie braucht.
 
@@ -67,7 +67,9 @@ Die Reihenfolge stellt den Buchungskern (2) vor die Website (3), weil Website, V
 | `STRIPE_SECRET_KEY`, `STRIPE_PUBLISHABLE_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_ALLOW_LIVE` | gleich | |
 | `CHANNEL_PROVIDER`, `CHANNEL_PROPERTY_ID`, `CHANNEL_API_TOKEN`, `CHANNEL_WEBHOOK_SECRET` | gleich | |
 | `CRON_SECRET` | gleich | Auf Managed Hosting bevorzugt `schedule:run` per Cron |
-| `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` | `GOOGLE_MAPS_API_KEY` | |
+| `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` | – (entfällt) | Steht nur in A's `.env.example`, der Code nutzt ihn nicht: Die Karte ist eine Einbettung ohne Schlüssel (`components/GoogleMap.tsx`). Laravel übernimmt das unverändert. |
+| – | `TRUSTED_PROXIES` | neu, Etappe 11: Proxy des Hosters, siehe `config/trustedproxy.php` |
+| – | `MAIL_REQUIRE_TLS` | neu, Etappe 9: Standard „STARTTLS Pflicht“ wie A, nur für einen lokalen Testserver abschaltbar |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_PASSWORD_DATEI` | gleich (+ `ADMIN_PASSWORD_FILE`) | nur für `admin:create` |
 
 ## 5. Bekannte Verhaltensunterschiede (bewusst)

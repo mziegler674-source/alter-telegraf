@@ -14,9 +14,9 @@ Stand: 22.11.2026 · Referenz: innerer Klon A @ `acb5aae` (= `origin/main`), Con
 
 „GETESTET“ heißt immer: automatischer Test, kein Browser-Durchgang.
 
-**Letzter vollständiger Testlauf (22.11.2026, nach Etappe 9 und L1, MySQL 8.4 im Docker-Container):**
+**Letzter vollständiger Testlauf (22.11.2026, nach Etappe 11, MySQL 8.4 im Docker-Container):**
 
-- `php artisan test`: **295 Tests, 37.793 Zusicherungen, alle bestanden.**
+- `php artisan test`: **305 Tests, 37.897 Zusicherungen, alle bestanden.**
   - Der Ganzzahl-Prozenttest prüft zusätzlich 5,3 Mio. Fälle ohne Einzel-Zusicherung.
 - `tests/Browser/run.ps1`: **alle Browservergleiche bestanden.**
   - Reservierungs-Widget gleich
@@ -26,7 +26,12 @@ Stand: 22.11.2026 · Referenz: innerer Klon A @ `acb5aae` (= `origin/main`), Con
   - Responsive 15/15
   - Responsive gegen A: Laravel läuft bei keiner Breite über
 
-Frühere Läufe: 20.11. 106 Tests, 21.11. 198 Tests, 22.11. 248 Tests (vor Etappe-4-Abschluss) bzw. 284 Tests (Commit `7e9105c`).
+- Zusätzlich mit Docker, nur lokal und mit künstlichen Daten:
+  - `tests/Migration/run-e2e.ps1` (Datenübernahme mit PostgreSQL 17): bestanden
+  - `tests/Migration/backup-restore.ps1`: bestanden
+
+Frühere Läufe am 22.11.: 248 Tests (vor Etappe-4-Abschluss), 284 (`7e9105c`), 295 (`aa76007`), 299 (`cd90c87`).
+Davor: 20.11. 106 Tests, 21.11. 198 Tests.
 
 ---
 
@@ -224,7 +229,7 @@ Die geplante Etappe 6 (Hotel-Verwaltung) ist hier enthalten.
 |---|---|---|---|---|
 | D14 | 500er-Antworten der Admin-APIs | geben teils `error.message` aus | fester Ersatztext, Einzelheiten nur im Protokoll | nein, Schutz vor Preisgabe von Interna |
 
-Hinweis H1: Die Kanalseite nennt wie in A „.env.local“ als Ort der Kanal-Konfiguration. In Laravel ist es `.env`. Der Text wird mit Etappe 11 angepasst und im Browsertest normalisiert.
+Hinweis H1: A's Kanalseite nennt „.env.local“ als Ort der Kanal-Konfiguration, in Laravel ist es `.env`. Seit Etappe 11 angepasst und im Browsertest gezielt normalisiert.
 
 ## Etappe 5 – Kartengarantie (Stripe, Testmodus): GETESTET mit Testanbieter
 
@@ -292,11 +297,20 @@ Ablauf, Freigaben und Grenzen: [DATENUEBERNAHME.md](DATENUEBERNAHME.md).
 | Abgleich zeilen- und feldgenau | GETESTET | `DataImportTest`, `run-e2e.ps1` (gegen Export **und** ursprünglichen Bestand) |
 | Übernahme echter Daten | **nicht ausgeführt**. Braucht Freigabe: welche Kopie, wer exportiert, Zeitpunkt. | – |
 
-## Etappe 11
+## Etappe 11 – Hosting und Deployment: vorbereitet und GETESTET, NICHT deployt
 
-| Bereich | Status | Etappe |
+Anleitung, Anforderungen und Go-live-Checkliste: [HOSTING.md](HOSTING.md).
+
+| Funktion | Status | Nachweis |
 |---|---|---|
-| Hosting-Paket, TrustProxies, Cron: nur vorbereiten, kein Deployment | OFFEN | 11 |
+| Vertrauenswürdige Proxys (`TRUSTED_PROXIES`, `config/trustedproxy.php`, config:cache-fest). Gefälschte `X-Forwarded-*` fremder Absender werden ignoriert. | GETESTET | `OperationsReadinessTest` (4 Tests), zusätzlich mit echtem HTTP-Server (`artisan serve`, 3 Fälle über `Location`) |
+| Betriebsprüfung `php artisan betrieb:pruefen` (nur lesend, keine Geheimnisse in der Ausgabe): Anwendung, PHP und Erweiterungen, MySQL (Version, Kollation, `max_allowed_packet`, Zeitzone), Mail (kein `log`, STARTTLS), Stripe (Modus, Live-Freigabe, Webhook), Kanal, Cron, Dateien | GETESTET | `OperationsReadinessTest` |
+| Vorlage `.env.production.example` ohne Werte | vorhanden | – |
+| Deployment-Paket `scripts/build-release.ps1` aus einem Commit (`git archive`), `composer --no-dev`, mit Selbstprüfung und SHA-256. Lädt nichts hoch. | GETESTET | Paketbau mit Prüfung, siehe SESSION_STATE.md |
+| Cron `schedule:run` (Kanal-Lauf 04:00 UTC) | GETESTET | `ChannelSyncTest` |
+| Sicherung und Wiederherstellung (`mysqldump --single-transaction --hex-blob`) | GETESTET | `tests/Migration/backup-restore.ps1`: Testdatenbank verworfen (0 Tabellen), eingespielt, feldgenauer Abgleich inklusive Binärdaten, Kollation erhalten |
+| H1: Hinweis „.env“ statt „.env.local“ auf der Kanalseite | GETESTET | Browser 12/12 (gezielt normalisiert) |
+| Deployment, DNS, Go-live | **nicht ausgeführt**. Freigaben nötig, siehe HOSTING.md, Abschnitt 8. | – |
 
 ## Offene Entscheidungen des Betreibers
 

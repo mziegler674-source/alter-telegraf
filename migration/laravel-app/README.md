@@ -2,7 +2,12 @@
 
 Neue Fassung der Website und des Hotel-PMS von Alter Telegraf auf Laravel 13, PHP 8.4 und MySQL 8. Sie ist für Managed PHP Hosting gebaut, ohne VPS und ohne Node.js-Server.
 
-> **Stand:** Etappe 1 (Grundstruktur, abgenommen) und Etappe 2 (Buchungskern) – siehe [docs/FORTSCHRITT.md](docs/FORTSCHRITT.md).
+> **Stand 22.11.2026:**
+> - Etappen 1–2 abgenommen.
+> - Etappen 3–9 getestet (Website, Buchung, Verwaltung, Zahlung mit Testanbieter, Kanal mit Mock, E-Mail, Sicherheit).
+> - Etappen 10–11 vorbereitet und getestet, aber **nicht** ausgeführt: keine echten Daten übernommen, kein Deployment.
+>
+> Siehe [docs/FORTSCHRITT.md](docs/FORTSCHRITT.md) und [docs/SESSION_STATE.md](docs/SESSION_STATE.md).
 > Die bestehende Next.js-Anwendung im übergeordneten Verzeichnis bleibt unverändert und ist die fachliche Referenz (Commit `acb5aae`).
 
 ## Schnellstart (Windows)
@@ -37,6 +42,10 @@ Das Skript ist mehrfach ausführbar und überschreibt weder `.env` noch Schlüss
 | `php artisan admin:create --email=alt@… --rename-to=neu@…` | Konto umbenennen |
 | `npm run build` | CSS/JS nach `public/build` bauen |
 | `powershell -File scripts\testdb-up.ps1` | Testdatenbank starten |
+| `powershell -File tests\Browser\run.ps1` | Alle Browservergleiche mit A (setzt die Testdatenbank zurück) |
+| `php artisan betrieb:pruefen` | Betriebsbereitschaft prüfen (nur lesend) |
+| `php artisan datenuebernahme:import <datei>` | Datenübernahme, Standard: Trockenlauf (siehe docs/DATENUEBERNAHME.md) |
+| `powershell -File scripts\build-release.ps1` | Deployment-Paket aus einem Commit bauen, ohne Veröffentlichung |
 
 ## Dokumentation
 
@@ -49,3 +58,7 @@ Das Skript ist mehrfach ausführbar und überschreibt weder `.env` noch Schlüss
 | [docs/API_MAPPING.md](docs/API_MAPPING.md) | Alle URLs und Endpunkte, Routing-Konzept |
 | [docs/BOOKING_CONCURRENCY.md](docs/BOOKING_CONCURRENCY.md) | Doppelbuchungsschutz: Isolationsstufe, Sperre, Transaktionsgrenzen, Paralleltests |
 | [docs/INSTALLATION.md](docs/INSTALLATION.md) | Einrichtung auf einem neuen Windows-PC |
+| [docs/TESTPLAN.md](docs/TESTPLAN.md) | Alle Tests und Prüfskripte |
+| [docs/DATENUEBERNAHME.md](docs/DATENUEBERNAHME.md) | Datenübernahme PostgreSQL → MySQL (Ablauf, Freigaben, Nachweis) |
+| [docs/HOSTING.md](docs/HOSTING.md) | Anforderungen, Deployment, Cron, Sicherung, Go-live-Checkliste |
+| [docs/SESSION_STATE.md](docs/SESSION_STATE.md) | Aktueller Arbeitsstand und nächste Schritte |

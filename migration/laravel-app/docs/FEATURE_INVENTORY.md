@@ -151,3 +151,13 @@ Testanforderungen E2–E12: Zugriff nur admin, Validierung je Feld, 409 bei Dupl
 | K2 | Import mit Trockenlauf, Rollback, Abgleich | `App\Services\Migration\DataImport`, `datenuebernahme:import` | GETESTET (`DataImportTest`) |
 | K3 | Zeilengenauer Abgleich | `datenuebernahme:abgleich` | GETESTET |
 | K4 | Übernahme echter Daten | – | nicht ausgeführt, Freigabe nötig |
+
+## M. Hosting (Etappe 11, nur vorbereitet)
+
+| # | Funktion | Laravel | Status |
+|---|---|---|---|
+| M1 | Vertrauenswürdige Proxys | `config/trustedproxy.php`, `TRUSTED_PROXIES` | GETESTET |
+| M2 | Betriebsprüfung | `php artisan betrieb:pruefen`, `App\Support\OperationsCheck` | GETESTET |
+| M3 | Deployment-Paket aus einem Commit | `scripts/build-release.ps1` | GETESTET |
+| M4 | Sicherung/Wiederherstellung | `docs/HOSTING.md`, `tests/Migration/backup-restore.ps1` | GETESTET |
+| M5 | Deployment, DNS, Go-live | – | nicht ausgeführt, Freigabe nötig |

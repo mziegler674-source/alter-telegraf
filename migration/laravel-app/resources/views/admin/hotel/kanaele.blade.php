@@ -1,4 +1,5 @@
-{{-- /admin/hotel/kanaele - Port von app/admin/hotel/kanaele/page.tsx. --}}
+{{-- /admin/hotel/kanaele - Port von app/admin/hotel/kanaele/page.tsx.
+     H1 (22.11.2026): Konfigurationsort ".env" statt ".env.local" (Laravel); im Browservergleich normalisiert. --}}
 @extends('layouts.hotel-admin')
 
 @php($ic = 'mt-2 w-full rounded-xl border border-[#211f1b]/15 bg-[#f5f1e8] px-4 py-3 text-[#211f1b] outline-none transition placeholder:text-[#756f64]/50 focus:border-[#b08a4a] disabled:opacity-60')
@@ -42,7 +43,7 @@
                     <div class="mt-6"><x-admin.alert kind="info"><span class="font-bold">So läuft der Betrieb derzeit:</span> Dieses PMS führt den Bestand, das Portal wird im Extranet von Hand nachgezogen. Jede Änderung erzeugt unten eine Aufgabe. Das ist ausdrücklich <span class="font-bold">keine</span> Synchronisierung – es wird nichts übertragen.</x-admin.alert></div>
                 </template>
                 <template x-if="status.missing.length > 0">
-                    <div class="mt-6"><x-admin.alert kind="info"><template x-tn="`Fehlende Konfiguration: ${status.missing.join(', ')}. Die Werte gehören in`"></template><span class="font-mono"> .env.local</span>, niemals in den Quellcode. Welcher Anbieter dafür in Frage kommt, steht in <span class="font-mono">docs/booking-com-integration.md</span>.</x-admin.alert></div>
+                    <div class="mt-6"><x-admin.alert kind="info"><template x-tn="`Fehlende Konfiguration: ${status.missing.join(', ')}. Die Werte gehören in`"></template><span class="font-mono"> .env</span>, niemals in den Quellcode. Welcher Anbieter dafür in Frage kommt, steht in <span class="font-mono">docs/booking-com-integration.md</span>.</x-admin.alert></div>
                 </template>
             </x-admin.card></template>
 

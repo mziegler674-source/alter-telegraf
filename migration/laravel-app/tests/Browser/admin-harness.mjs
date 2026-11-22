@@ -190,7 +190,9 @@ export async function harness(pages) {
         // Ebenso zufaellig erzeugte Buchungsnummern NEUER Buchungen; die festen
         // Nummern der Fixture (AT-2026-0001xx) bleiben unveraendert verglichen.
         const norm = (snap) => ({
-            text: snap.text.replace(/(\d{2}\.\d{2}\.\d{4}), \d{2}:\d{2}/g, '$1, hh:mm').replace(/AT-\d{4}-(?!0001\d\d)\d{6}/g, 'AT-JJJJ-neu'),
+            text: snap.text.replace(/(\d{2}\.\d{2}\.\d{4}), \d{2}:\d{2}/g, '$1, hh:mm').replace(/AT-\d{4}-(?!0001\d\d)\d{6}/g, 'AT-JJJJ-neu')
+                // H1: Laravel nennt seine Konfigurationsdatei .env, A .env.local (gewollte Abweichung).
+                .replace(' .env.local,', ' .env,'),
             elements: snap.elements,
         });
         for (let i = 0; i < aRun.length; i++) {

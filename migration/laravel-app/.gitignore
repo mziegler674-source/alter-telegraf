@@ -29,3 +29,6 @@ Thumbs.db
 # Alter Telegraf: lokale Zugangsdaten niemals einchecken
 .env.testing
 /docker/testdb/.env
+
+# Vorlage fuer die Produktion ohne Werte gehoert ins Repository (Etappe 11).
+!.env.production.example
