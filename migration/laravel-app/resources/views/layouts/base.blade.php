@@ -6,21 +6,30 @@
     @section('robots').
 --}}
 @php
+    // @section('x', '...') liefert bereits maskierten Text; einmal
+    // zuruecksetzen, damit {{ }} unten genau einmal maskiert.
+    $section = fn (string $name) => html_entity_decode(trim($__env->yieldContent($name)), ENT_QUOTES | ENT_HTML5, 'UTF-8');
     $siteName = config('site.name');
     $longName = config('site.long_name');
-    $pageTitle = trim($__env->yieldContent('title'));
+    $pageTitle = $section('title');
     $fullTitle = $pageTitle !== '' ? $pageTitle.' · '.$siteName : $longName;
-    $description = trim($__env->yieldContent('description')) ?: config('site.description');
-    $canonicalPath = trim($__env->yieldContent('canonical')) ?: '/'.ltrim(request()->path(), '/');
+    $description = $section('description') ?: config('site.description');
+    $canonicalPath = $section('canonical') ?: '/'.ltrim(request()->path(), '/');
     $canonical = rtrim(config('app.url'), '/').($canonicalPath === '/' ? '/' : $canonicalPath);
-    $robots = trim($__env->yieldContent('robots')) ?: 'index, follow';
+    $robots = $section('robots') ?: 'index, follow';
+    $ogTitle = $section('og_title') ?: ($pageTitle !== '' ? $pageTitle : $longName);
+    $ogDescription = $section('og_description') ?: config('site.og_description');
 @endphp
 <!DOCTYPE html>
 <html lang="de" class="h-full antialiased">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="csrf-token" content="{{ csrf_token() }}">
+    {{-- CSRF nur auf Seiten mit Sitzung (Verwaltung, Anmeldung). Oeffentliche
+         Seiten laufen ohne Sitzung und setzen kein Cookie. --}}
+    @if (request()->hasSession())
+        <meta name="csrf-token" content="{{ csrf_token() }}">
+    @endif
 
     <title>{{ $fullTitle }}</title>
     <meta name="description" content="{{ $description }}">
@@ -31,8 +40,8 @@
     <meta property="og:type" content="website">
     <meta property="og:locale" content="{{ config('site.locale') }}">
     <meta property="og:site_name" content="{{ $longName }}">
-    <meta property="og:title" content="{{ $pageTitle !== '' ? $pageTitle : $longName }}">
-    <meta property="og:description" content="{{ trim($__env->yieldContent('og_description')) ?: config('site.og_description') }}">
+    <meta property="og:title" content="{{ $ogTitle }}">
+    <meta property="og:description" content="{{ $ogDescription }}">
     <meta property="og:url" content="{{ $canonical }}">
 
     <link rel="icon" href="/favicon.ico">

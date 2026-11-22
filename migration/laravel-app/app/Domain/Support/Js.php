@@ -127,6 +127,46 @@ final class Js
     }
 
     /**
+     * Wahrheitswert wie `!!x` fuer Werte aus JSON: false, null, 0, NaN und ""
+     * sind falsy; Arrays und Objekte (auch leere) sind truthy.
+     */
+    public static function truthy(mixed $value): bool
+    {
+        return match (true) {
+            $value === null, $value === false, $value === '' => false,
+            is_int($value) => $value !== 0,
+            is_float($value) => $value !== 0.0 && ! is_nan($value),
+            default => true,
+        };
+    }
+
+    /**
+     * String(x) fuer Werte aus JSON (json_decode assoc). Ein JSON-Array
+     * ergibt wie in JavaScript die mit Komma verbundenen Elemente
+     * (String(["a"]) === "a", null -> ""), ein Objekt "[object Object]".
+     */
+    public static function toJsString(mixed $value): string
+    {
+        return match (true) {
+            $value === null => 'null',
+            is_bool($value) => $value ? 'true' : 'false',
+            is_int($value), is_float($value) => is_float($value) && is_nan($value) ? 'NaN' : self::numberToString($value),
+            is_string($value) => $value,
+            is_array($value) && array_is_list($value) => implode(',', array_map(
+                fn ($v) => $v === null ? '' : self::toJsString($v), $value)),
+            default => '[object Object]',
+        };
+    }
+
+    /** String.prototype.slice(0, $length) - in UTF-16-Einheiten. */
+    public static function slice(string $value, int $length): string
+    {
+        $utf16 = (string) mb_convert_encoding($value, 'UTF-16LE', 'UTF-8');
+
+        return (string) mb_convert_encoding(substr($utf16, 0, $length * 2), 'UTF-8', 'UTF-16LE');
+    }
+
+    /**
      * Number("12.50") als JavaScript-Zahl: ganzzahlig -> int, sonst float.
      * Fuer Dezimaltexte aus der Datenbank.
      */

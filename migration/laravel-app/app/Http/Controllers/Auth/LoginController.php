@@ -91,6 +91,16 @@ class LoginController extends Controller
         return redirect('/login');
     }
 
+    /** POST /api/auth/logout: wie die Quelle immer {success: true}, auch ohne Anmeldung. */
+    public function logoutJson(Request $request): \Illuminate\Http\JsonResponse
+    {
+        Auth::guard('web')->logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return response()->json(['success' => true]);
+    }
+
     private function tooMany(int $retryAfterSeconds): Response
     {
         return response()

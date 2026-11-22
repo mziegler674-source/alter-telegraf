@@ -1,6 +1,6 @@
 # Fortschritt – Laravel/MySQL-Migration Alter Telegraf
 
-Stand: 20.11.2026 · Referenz: innerer Klon A @ `acb5aae` (= `origin/main`), Contract `81680afa`
+Stand: 22.11.2026 · Referenz: innerer Klon A @ `acb5aae` (= `origin/main`), Contract `81680afa`
 
 ## Statusdefinition
 
@@ -14,7 +14,20 @@ Stand: 20.11.2026 · Referenz: innerer Klon A @ `acb5aae` (= `origin/main`), Con
 
 „GETESTET“ heißt immer: automatischer Test, kein Browser-Durchgang.
 
-**Letzter Testlauf:** `php artisan test` ergab **106 Tests, 34.720 Assertions, 0 Fehler** (der Ganzzahl-Prozenttest prüft zusätzlich 5,3 Mio. Fälle ohne Einzel-Assertion) (20.11.2026, MySQL 8.4 im Docker-Container). Die Nebenläufigkeitstests liefen zusätzlich dreimal einzeln, jeweils 9 von 9 grün.
+**Letzter vollständiger Testlauf (22.11.2026, MySQL 8.4 im Docker-Container):**
+
+- `php artisan test`: **284 Tests, 37.495 Zusicherungen**.
+  - 283 bestanden. Ein veralteter Text-Test erwartete noch die frühere Platzhalterseite `/admin/hotel`. Er ist korrigiert und läuft einzeln grün.
+  - Der Ganzzahl-Prozenttest prüft zusätzlich 5,3 Mio. Fälle ohne Einzel-Zusicherung.
+- `tests/Browser/run.ps1`: **alle Browservergleiche bestanden.**
+  - Reservierungs-Widget gleich
+  - Buchungsstrecke 72/72
+  - Verwaltung Restaurant 38/38
+  - Verwaltung Hotel 146/146
+  - Responsive 15/15
+  - Responsive gegen A: kein neues Überlaufen
+
+Frühere Läufe: 20.11. 106 Tests, 21.11. 198 Tests, 22.11. vor Etappe-4-Abschluss 248 Tests.
 
 ---
 
@@ -75,14 +88,14 @@ Die Statusangaben unten zeigen den technischen Nachweis. Die Abnahme durch den B
 
 | Funktion | Status | Etappe |
 |---|---|---|
-| Kartengarantie (SetupIntent, Prüfung beim Anbieter). **Bis dahin:** Verlangt ein Tarif eine Karte, entsteht keine Buchung (503). | OFFEN (sichere Sperre GETESTET) | 5 |
-| Belastung von Stornogebühr und No-Show, Freigabe der Karte | OFFEN | 5 |
-| Erfassung durch den Betrieb (`operator-booking.ts`, gleiche Sperre) | OFFEN | 6 |
-| Zimmer zuweisen, Bestätigen über die Admin-Oberfläche (die Logik `confirm` ist vorhanden) | OFFEN (`confirm`: IMPLEMENTIERT) | 6 |
-| Preiskalender bearbeiten (`planPriceChange`) | OFFEN | 6 |
-| Bestätigungsmail nach der Buchung (Ereignis `BookingPlaced` vorhanden). Antwort heute: `confirmationMail: null` | OFFEN | 8 |
-| Verfügbarkeitsmeldung an den Vertriebskanal (Ereignisse vorhanden) | OFFEN | 7 |
-| Buchungsstrecke als Blade-Seite `/hotel/buchen` (nur die JSON-Endpunkte sind fertig) | OFFEN | 3 |
+| Kartengarantie (SetupIntent, Prüfung beim Anbieter). Ohne Anbieter gilt weiter: Verlangt ein Tarif eine Karte, entsteht keine Buchung (503). | GETESTET mit Testanbieter. Echtes Stripe-Testkonto BLOCKIERT (Schlüssel fehlen). | 5 |
+| Belastung von Stornogebühr und No-Show, Freigabe der Karte | GETESTET mit Testanbieter | 5 |
+| Erfassung durch den Betrieb (`operator-booking.ts`, gleiche Sperre) | GETESTET (`HotelBookingsApiTest`, Browser) | 4 |
+| Zimmer zuweisen, Bestätigen über die Admin-Oberfläche | GETESTET | 4 |
+| Preiskalender bearbeiten (`planPriceChange`) | GETESTET (`AdminLogicParityTest`, Browser 60/60) | 4 |
+| Bestätigungsmail nach der Buchung | GETESTET (`MailServiceTest`, `MailParityTest`) | 8 |
+| Verfügbarkeitsmeldung an den Vertriebskanal | GETESTET mit Mock-Kanal (`ChannelSyncTest`) | 7 |
+| Buchungsstrecke als Blade-Seite `/hotel/buchen` | GETESTET (Etappe 3) | 3 |
 
 ### Abweichungen gegenüber A
 
@@ -99,33 +112,173 @@ Die Statusangaben unten zeigen den technischen Nachweis. Die Abnahme durch den B
 
 - **Wiederholte Anfrage beim letzten Zimmer** ergibt 409 statt der bestehenden Buchung, weil die Verfügbarkeit vor der Wiederholung geprüft wird. Eine Doppelbuchung entsteht nicht. Siehe [BOOKING_CONCURRENCY.md](BOOKING_CONCURRENCY.md), §5.
 - **Doppelzimmer mit Schlafsofa für 2 Personen** wird nicht angeboten, weil im Seed nur Preise für 3 und 4 Personen hinterlegt sind. Das entspricht dem Verhalten von A.
-- **Stornovorschau in der Buchungsliste der Verwaltung:** A rechnet dort mit dem Gesamtbetrag als „erste Nacht“ (`app/api/admin/hotel/buchungen/route.ts`). Die Abrechnung selbst nimmt korrekt die eingefrorene erste Nacht. Das wird mit Etappe 6 übertragen und dann zur Entscheidung vorgelegt.
+- **E1 – Stornovorschau in der Buchungsliste der Verwaltung:** A rechnet dort mit dem Gesamtbetrag als „erste Nacht“ (`app/api/admin/hotel/buchungen/route.ts`). Die Abrechnung selbst nimmt korrekt die eingefrorene erste Nacht.
+  - **Entschieden 22.11.2026:** Das Verhalten von A bleibt vorerst. Die Berechnung wird nicht eigenständig geändert.
+  - Laravel übernimmt die Vorschau unverändert (`BookingsController`, Feld `cancellationToday`).
+  - Wirkung: Nur bei der Grundlage FIRST_NIGHT nennt die Vorschau einen zu hohen Betrag. Belastet wird immer der Betrag aus dem eingefrorenen Schnappschuss.
 
 ### Sicherheitsrisiken und offene Punkte
 
 | Risiko | Bewertung | Maßnahme |
 |---|---|---|
 | **IP hinter dem Proxy des Hosters:** Ohne konfigurierte vertrauenswürdige Proxys sieht Laravel die Proxy-IP. Dann teilen sich **alle** Gäste die Grenze „8 Buchungen je Aufrufer in 15 min“. | hoch für den Betrieb, vor dem Go-live zu lösen | Etappe 11: `trustProxies` passend zum Hoster. A verließ sich ungeprüft auf `X-Forwarded-For`, das fälschbar ist. |
-| JSON-Endpunkte verlangen ein CSRF-Token | gewollt (Schutz), die Blade-Seite muss es mitsenden | Etappe 3 (`X-CSRF-TOKEN` aus dem `<meta>`) |
+| JSON-Endpunkte verlangen ein CSRF-Token | gewollt (Schutz) | erledigt in Etappe 3: Token wird erst beim ersten Absenden über `GET /api/csrf-token` geholt (`resources/js/http.js`), bei 419 einmal neu |
 | Kartengarantie noch nicht übertragen | sicher: Bei verlangter Karte gibt es keine Buchung | Etappe 5 |
 | Alle Buchungen des Hauses laufen nacheinander (eine Sperre) | bei 17 Zimmern unkritisch, eine Buchung dauert Millisekunden | beobachten |
 | Paritäts-Fixtures (8 MB) im Repository | kein Geheimnis, nur künstliche Daten | – |
 
 ---
 
-## Etappen 3 ff.
+## Etappe 3 – Öffentliche Website und Buchungsstrecke: GETESTET (Abnahme durch den Betreiber offen)
+
+**Entscheidung des Betreibers (22.11.2026):** Die technische Fertigstellung ist dokumentiert. Die endgültige Abnahme folgt nach dem vollständigen Regressionstest.
+
+### Wie die Übereinstimmung mit A belegt ist
+
+1. **Statischer Seitenvergleich** (`tests/Feature/Web/PageParityTest.php`): Die ORIGINAL-Seiten von A werden mit React gerendert (`tests/Parity/node/render-pages.mjs`, Daten aus derselben Testdatenbank). Verglichen werden je Seite sichtbarer Text (Leerraum wie `innerText`), Klassen jedes Elements, alle Verweise, Titel, Beschreibung, Canonical und robots. **14 Seiten, 56 Vergleiche, alle gleich.** Die Gegenprobe ist bestanden: Ein eingebautes Zeichen und eine geänderte Klasse wurden erkannt.
+2. **Browservergleich in Chrome** (`tests/Browser/`, ohne Zusatzpakete über das DevTools-Protokoll): A's Original-Komponenten (React) und die Laravel-Seite laufen nebeneinander im selben Browser mit denselben Eingaben. Nach jedem Schritt werden sichtbarer Text, Elemente, Klassen und Zustände (disabled, checked, Werte, aria-*, open) verglichen.
+   - Reservierungs-Widget: 20 Schritte, gleich (`reservation-widget.mjs`).
+   - Buchungsstrecke: **72 Prüfungen in 3 Durchgängen, gleich** (`booking-flow.mjs`). A läuft dabei über einen Proxy (`a-server.mjs`) gegen **denselben Laravel-Server und dieselbe Testdatenbank**, die Preise kommen also für beide aus derselben Quelle.
+3. **Responsive** (`responsive.mjs`, `responsive-vs-a.mjs`): 14 Seiten × 320/375/768/1280 px, mobiles Menü, Buchungsstrecke bei 320 px. Jedes gefundene Überlaufen ist **pixelgenau gleich wie in A** (siehe L1). Bildschirmfotos liegen unter `storage/framework/testing/browser/screens/`.
+
+### Funktionen
+
+| Funktion | Status | Nachweis |
+|---|---|---|
+| Startseite, Hotel (Zimmer, Detaildialog, Galerie), Frühstück (Slideshow, Galerie) | GETESTET | Seitenvergleich |
+| Restaurant (Tagesmenü Di–So, 7 Kartenkacheln, Gastgarten, Kontakt, Google-Karte erst nach Klick) | GETESTET | Seitenvergleich + Browser (keine Anfrage an Google vor dem Klick) |
+| Speisekarte, Gassenverkauf, Karten-PDF `/karten/{slug}` (404-Texte wie A) | GETESTET | Seitenvergleich, SeoAndFilesTest |
+| Impressum, Datenschutz, AGB, Stornobedingungen (aus der Datenbank), Kontakt – Texte wörtlich | GETESTET | Seitenvergleich |
+| 404-Seite, robots.txt (byte-genau), sitemap.xml (bis auf lastmod) | GETESTET | Seitenvergleich, SeoAndFilesTest |
+| Tischreservierung: Widget (5 Schritte) und `POST /api/reservations` (Prüfungen, Meldungen, 8/Aufrufer und 4/Adresse in 10 min) | GETESTET | ReservationTest (27), Browser |
+| Buchungsstrecke `/hotel/buchen` (5 Schritte): Suche, Frühstück, Zimmerkarten und Detaildialog, Bettwahl, Gastdaten mit Feldfehlern, Aktionscode, Preisübersicht mit Kurtaxe und Rabatt, Stornovorschau, AGB/Datenschutz, Absenden, Bestätigung | GETESTET | Browser (72), Feature-Tests Etappe 2 |
+| Preisänderung zwischen Übersicht und Absenden → Hinweis, **keine Buchung** | GETESTET | Browser + Testdatenbank |
+| Wiederholungserkennung (gleiche Anfrage → „bestand bereits“) | GETESTET | Browser hat sie ausgelöst, Feature-Tests Etappe 2 |
+| Kartengarantie: Hinweisblock und Meldung „derzeit nicht verfügbar“, Absenden ohne Karte → **keine Buchung** | GETESTET | Browser, CardSetupTest, BookingFlowTest |
+| Kein Cookie auf öffentlichen Seiten, Sitzung erst beim Absenden eines Formulars | GETESTET | PublicPagesTest, Browser |
+| CSRF auf allen POST-Endpunkten | GETESTET | ReservationTest (419 ohne Token, 201 mit), LoginTest |
+
+### Abweichungen gegenüber A (Etappe 3)
+
+| # | Thema | A | Laravel | Freigabe nötig? |
+|---|---|---|---|---|
+| D7 | CSRF-Token | keins | Pflicht bei allen POST, Token per `GET /api/csrf-token` erst beim Absenden | nein, Schutz |
+| D8 | Cookie | keins auf öffentlichen Seiten (auch beim Absenden nicht) | keins beim Ansehen; **Sitzungscookie ab dem ersten Absenden** (Suche, Buchung, Reservierung) | **ja, Datenschutzerklärung**: Der Satz „Für Gäste der öffentlichen Seiten wird kein Cookie gesetzt.“ stimmt dann nur noch für das reine Ansehen. Den Rechtstext ändere ich nicht selbst. |
+| D9 | Reservierung: „heute“ | Uhr des Servers (Vercel: UTC) | Kalendertag in Graz | nein |
+| D10 | Reservierung: ungültiges Datum (30.02.) | später 500 | 400 mit der Datumsmeldung | nein (wie D2) |
+| D11 | Buchung: Feldfehler des Servers (`details.fieldErrors`) | nur Sammelmeldung oben | zusätzlich direkt am Feld, Rücksprung zu „Ihre Daten“ (Auftrag 5.5) | nein |
+| D12 | Netzfehler bei Suche/Buchung | unbehandelt (Knopf bleibt „läuft“) | Meldung „Die Suche ist fehlgeschlagen.“ bzw. „… konnte nicht abgeschlossen werden.“ | nein |
+| D13 | Seitenvergleich Canonical/og:url | Unterseiten erben „/“ | korrekte Adresse je Seite | nein |
+
+### Aus A übernommene Eigenheiten (zur Entscheidung)
+
+| # | Eigenheit | Wirkung |
+|---|---|---|
+| R1 | Reservierung: Das Formular bietet Montags-Feiertage an (Text: „An gesetzlichen Feiertagen ist eine Reservierung auch montags möglich.“), der **Server lehnt jeden Montag ab**. | Gäste sehen am Ostermontag eine Fehlermeldung. Angleichen wäre eine Geschäftsregel → **Entscheidung des Betriebs**. |
+| U1 | Buchung: „Anwenden“/„Entfernen“ beim Aktionscode führt zurück zu Schritt 2 (Zimmerwahl, Auswahl bleibt). | Ein Klick mehr für den Gast. Unverändert übernommen. |
+| L1 | Waagrechtes Überlaufen, **identisch in A**: Navigation bei 768 px (21–51 px), lange Wörter auf AGB/Datenschutz/Stornobedingungen bei 320 px (15–62 px), Gassenverkauf 2 px. | Leichtes seitliches Wischen auf Tablet bzw. kleinem Smartphone. **Entschieden 22.11.2026:** gezielt korrigieren, Design und Layout sonst unverändert. Umsetzung siehe SESSION_STATE.md. |
+| L2 | Ohne JavaScript bleiben Reservierungs-Widget und Buchungsstrecke leer (in A sichtbar, aber nicht bedienbar). | Beide Formulare brauchen in A wie in Laravel JavaScript. |
+
+### Neue Dateien (Auswahl)
+
+`routes/public.php` (Seiten ohne Sitzung), `resources/views/public/**`, `resources/views/components/**`, `resources/js/{http,reservation,booking,money,guest-validation,fruehstueck}.js`, `app/Http/Controllers/Web/*`, `app/Http/Controllers/Restaurant/ReservationController.php`, `app/Http/Controllers/Hotel/CardSetupController.php`, `app/Domain/Restaurant/ReservationRules.php`, `app/Services/Hotel/RoomPresentationService.php`, `tests/Browser/*`, `tests/Feature/Web/*`, `tests/Feature/Restaurant/*`.
+
+---
+
+## Etappe 4 – Verwaltung (Restaurant und Hotel): GETESTET (22.11.2026)
+
+Die geplante Etappe 6 (Hotel-Verwaltung) ist hier enthalten.
+
+### Wie die Übereinstimmung mit A belegt ist
+
+1. **Endpunkte:** Die JSON-Endpunkte `/api/admin/...` sind 1:1 übertragen: gleiche Pfade, Methoden, Statuscodes und Meldungen. Jeder Bereich hat PHPUnit-Tests gegen die Testdatenbank.
+2. **Browservergleich:** A's ORIGINAL-Seiten (React, über `a-server.mjs` gegen dieselbe Laravel-API und dieselbe Testdatenbank) und die Blade-Seiten führen dasselbe Szenario aus. Nach jedem Schritt werden sichtbarer Text, Elemente, Klassen und Zustände verglichen.
+   - Server-Seiten von A (Übersicht `/admin/hotel`) werden mit Zeilen aus der Testdatenbank vorgerendert (`buildServerPage`).
+3. **Gegenproben:** Absichtlich eingebaute Fehler in Kalender und Übersicht wurden erkannt.
+
+### Funktionen
+
+| Bereich | Seite / API | PHPUnit | Browser | Status |
+|---|---|---|---|---|
+| Verwaltung Start | `/admin` | `AccessControlTest` | 38 Prüfungen Restaurant gesamt | GETESTET |
+| Reservierungen (Liste, Status, erneut senden, löschen) | `/admin/reservations`, `/api/admin/reservations` | `RestaurantAdminApiTest` (11 Tests, gesamt Restaurant) | ebenda | GETESTET |
+| Tagesmenü, Vorlagen | `/admin/tagesmenue`, `/api/admin/tagesmenue`, `/menue-vorlagen` | ebenda | ebenda | GETESTET |
+| Speisekarte, Gassenverkauf | `/admin/gassenverkauf[/gerichte]`, `/api/admin/speisekarte` | ebenda | ebenda | GETESTET |
+| Karten-PDFs (≤ 4 MB) | `/admin/karten`, `/api/admin/karten` | ebenda | ebenda | GETESTET |
+| Hotel: Übersicht | `/admin/hotel` | `AccessControlTest`, `HotelWithoutMasterDataTest` | 3/3 | GETESTET |
+| Hotel: Einstellungen | `/admin/hotel/einstellungen` | `HotelMasterDataApiTest` | 40/40 Stammdaten gesamt | GETESTET |
+| Hotel: Zimmerarten, Bilder (≤ 6 MB, JPEG/PNG/WebP) | `/admin/hotel/zimmerarten[/bilder]` | ebenda | ebenda | GETESTET |
+| Hotel: Zimmer | `/admin/hotel/zimmer` | ebenda | ebenda | GETESTET |
+| Hotel: Ausstattung, Zuordnung | `/admin/hotel/ausstattung` | ebenda | ebenda | GETESTET |
+| Hotel: Preise | `/admin/hotel/preise` | `AdminLogicParityTest` | 60/60 mit Preiskalender | GETESTET |
+| Hotel: Preiskalender | `/admin/hotel/preiskalender` | `AdminLogicParityTest` | ebenda | GETESTET |
+| Hotel: Stornobedingungen | `/admin/hotel/stornobedingungen` | Etappe 2 | 11/11 | GETESTET |
+| Hotel: Promotions mit Vorschau | `/admin/hotel/promotions` | Etappe 2 | 13/13 | GETESTET |
+| Hotel: Buchungen (Liste, Detail, Erfassung, Zimmer, Storno, No-Show, Belastung, Freigabe) | `/admin/hotel/buchungen` | `HotelBookingsApiTest` (7) | 17/17 | GETESTET |
+| Hotel: Gäste (Kennzahlen, Suche, Dubletten, Stammdaten) | `/admin/hotel/gaeste` | `HotelGuestsApiTest` (11) | 13/13 | GETESTET |
+| Hotel: Kalender, Zimmersperren | `/admin/hotel/kalender` | `HotelCalendarApiTest` (8) | 24/24 | GETESTET |
+| Hotel: Kanäle (Zustand, Aufgaben, Zuordnungen, Aufträge) | `/admin/hotel/kanaele` | `HotelChannelsApiTest` (9) | 12/12 | GETESTET |
+
+### Abweichungen gegenüber A (Etappe 4)
+
+| # | Thema | A | Laravel | Freigabe nötig? |
+|---|---|---|---|---|
+| D14 | 500er-Antworten der Admin-APIs | geben teils `error.message` aus | fester Ersatztext, Einzelheiten nur im Protokoll | nein, Schutz vor Preisgabe von Interna |
+
+Hinweis H1: Die Kanalseite nennt wie in A „.env.local“ als Ort der Kanal-Konfiguration. In Laravel ist es `.env`. Der Text wird mit Etappe 11 angepasst und im Browsertest normalisiert.
+
+## Etappe 5 – Kartengarantie (Stripe, Testmodus): GETESTET mit Testanbieter
+
+| Funktion | Status | Nachweis |
+|---|---|---|
+| SetupIntent, nur Hinterlegung, keine Zahlung | GETESTET (Testanbieter) | `StripeProviderTest` (simulierter HTTP-Client des Stripe-SDK), `CardSetupTest` |
+| Prüfung der Karte vor der Buchung, keine Wiederverwendung | GETESTET (Testanbieter) | `CardSetupTest::buchung_mit_gepruefter_karte` |
+| Belastung Storno und No-Show (bestätigter Betrag, Idempotenzschlüssel), Freigabe | GETESTET (Testanbieter) | `StripeProviderTest`, `HotelBookingsApiTest` |
+| Webhook mit Signatur, jedes Ereignis genau einmal | GETESTET | `CardSetupTest::webhook_prueft_signatur…` |
+| `sk_live_` ohne `STRIPE_ALLOW_LIVE` abgewiesen | GETESTET | `CardSetupTest::live_schluessel_wird_abgewiesen` |
+| Probe gegen das echte Stripe-**Test**konto | **BLOCKIERT** | Es fehlen `sk_test_`, `pk_test_` und `whsec_` (Entscheidung 22.11.: bis dahin nur Testanbieter) |
+
+## Etappe 7 – Vertriebskanal: GETESTET mit Mock-Kanal
+
+| Funktion | Status | Nachweis |
+|---|---|---|
+| Manueller Abgleich (Aufgaben ohne Kanal, Zahlen fürs Extranet) | GETESTET | `ChannelSyncTest`, `HotelChannelsApiTest` |
+| Ausgehende Verfügbarkeit, Wiederholung mit Backoff | GETESTET (Mock) | `ChannelSyncTest` |
+| Eingehende Buchungen per Webhook (Signatur, Idempotenz, Storno, Überbuchung) | GETESTET (Mock) | `ChannelSyncTest` |
+| Geplanter Lauf (`channel:run`, täglich 04:00 UTC), `GET /api/cron/channel` mit `CRON_SECRET` | GETESTET | `ChannelSyncTest` |
+| Verwaltung `/admin/hotel/kanaele` | GETESTET | Etappe 4 |
+| Echter Kanal (Booking.com o. ä.) | **BLOCKIERT** | A hat keine Anbindung (nur „mock“). Siehe `docs/booking-com-integration.md` der Quelle. |
+
+## Etappe 8 – E-Mail: GETESTET
+
+| Funktion | Status | Nachweis |
+|---|---|---|
+| Vorlagen und Layout byte-gleich mit A | GETESTET | `MailParityTest`, Fixture `mail.json` |
+| Buchungsbestätigung, Reservierung (Gast und Betrieb) | GETESTET | `MailServiceTest` |
+| Versandprotokoll SENT/FAILED/SKIPPED, ohne Mailtext, Zugangsdaten geschwärzt | GETESTET | `MailServiceTest` |
+| Ohne SMTP: nichts versenden, SKIPPED mit fehlenden Namen | GETESTET | `MailServiceTest` |
+| STARTTLS erzwingen wie A (`requireTLS`) | OFFEN | Etappe 9 |
+
+## Etappen 9–11
 
 | Bereich | Status | Etappe |
 |---|---|---|
-| Öffentliche Website, Rechtsseiten wörtlich, Sitemap/robots, SEO je Seite | OFFEN (Metadaten-Gerüst vorhanden) | 3 |
-| Restaurant: Reservierung, Tagesmenü, Vorlagen, Speisekarte, Gassenverkauf, PDFs | OFFEN | 4 |
-| Kartengarantie und Stripe-Webhook (nur Testmodus) | OFFEN | 5 |
-| Hotel-Verwaltung (13 Bereiche) | OFFEN | 6 |
-| Vertriebskanal | OFFEN | 7 |
-| E-Mail | OFFEN | 8 |
-| Sicherheitsheader, Fehlerseiten | OFFEN | 9 |
-| Datenübernahme PostgreSQL → MySQL (nur Testkopie) | OFFEN, Freigabe nötig | 10 |
-| Hosting-Paket, TrustProxies, Cron | OFFEN | 11 |
+| Sicherheitsheader, Fehlerseiten (404/500 vorhanden), Upload-Prüfung, Log-Hygiene, Sicherheitsreview, STARTTLS | IN ARBEIT | 9 |
+| Datenübernahme PostgreSQL → MySQL: nur vorbereiten, nicht ausführen | OFFEN. Ausführung braucht eine Freigabe. | 10 |
+| Hosting-Paket, TrustProxies, Cron: nur vorbereiten, kein Deployment | OFFEN | 11 |
+
+## Offene Entscheidungen des Betreibers
+
+| # | Thema | Stand |
+|---|---|---|
+| D8 | Datenschutzerklärung: Satz zum Cookie (Sitzungscookie ab dem ersten Absenden) | offen, Rechtstext wird nicht selbst geändert |
+| R1 | Reservierung an Feiertagen am Montag (Formular bietet an, Server lehnt ab) | offen, Geschäftsregel |
+| – | Stripe-Testschlüssel für die Probe gegen das echte Testkonto | offen |
+| – | Prüfung des Produktionsmarkers, Datenkopie für Etappe 10 | offen |
+| – | Abnahme von Etappe 3 (nach dem Regressionstest) und Etappe 4 | offen |
+| – | Push, Deployment, DNS, Go-live | nicht freigegeben |
+
+Entschieden am 22.11.2026: L1 korrigieren · Stornovorschau (E1) bleibt wie A · lokale Commits abgeschlossener Etappen erlaubt (kein Push) · Stripe bis zur Übergabe der Testschlüssel nur mit Testanbieter · Produktion unangetastet.
 
 ## Optionale Erweiterungen aus B – nicht im Pflichtumfang
 

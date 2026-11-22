@@ -41,8 +41,8 @@ return [
             'transport' => 'smtp',
             'scheme' => env('MAIL_SCHEME'),
             'url' => env('MAIL_URL'),
-            'host' => env('MAIL_HOST', '127.0.0.1'),
-            'port' => env('MAIL_PORT', 2525),
+            'host' => env('MAIL_HOST'),
+            'port' => env('MAIL_PORT', 587),
             'username' => env('MAIL_USERNAME'),
             'password' => env('MAIL_PASSWORD'),
             'timeout' => null,
@@ -111,8 +111,15 @@ return [
     */
 
     'from' => [
-        'address' => env('MAIL_FROM_ADDRESS', 'hello@example.com'),
+        'address' => env('MAIL_FROM_ADDRESS'),
         'name' => env('MAIL_FROM_NAME', env('APP_NAME', 'Laravel')),
     ],
+
+    // SMTP_REPLY_TO der Quelle: Antwortadresse, wenn eine Mail keine eigene hat.
+    'reply_to' => env('MAIL_REPLY_TO_ADDRESS') ? ['address' => env('MAIL_REPLY_TO_ADDRESS'), 'name' => null] : null,
+
+    // RESERVATION_NOTIFICATION_EMAIL der Quelle: Betriebsadresse fuer neue
+    // Tischreservierungen. Leer -> keine Betriebsmail (kein Fehler).
+    'reservation_notification' => env('RESERVATION_NOTIFICATION_EMAIL'),
 
 ];

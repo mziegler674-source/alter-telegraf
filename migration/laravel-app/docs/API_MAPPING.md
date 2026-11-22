@@ -7,7 +7,7 @@ Grundsatz: **Alle öffentlichen URLs bleiben unverändert.** Eine Weiterleitung 
 
 | Schicht | Datei | Middleware | Zweck |
 |---|---|---|---|
-| Öffentliche Seiten | `routes/web.php` | `web` (Sitzung, CSRF) | Blade-Seiten |
+| Öffentliche Seiten | `routes/public.php` | `public` (**ohne Sitzung, ohne Cookie**) | Blade-Seiten, Dateien (PDF, Zimmerbilder), robots/sitemap |
 | Verwaltung (Seiten) | `routes/web.php`, Präfix `/admin` | `web` + `role:admin,employee` bzw. `role:admin` | Blade-Seiten mit Formularen |
 | Verwaltung (Daten) | `routes/web.php`, Präfix `/api/admin` | `web` + `role:…` | JSON für Alpine-Komponenten, Sitzung und CSRF-Header `X-CSRF-TOKEN` |
 | Öffentliche Formulare | `routes/web.php`, Präfix `/api/...` | `web` + Throttle | Buchung, Verfügbarkeit, Reservierung, Kartenvorbereitung, mit CSRF |
@@ -18,26 +18,34 @@ Die Admin- und Formular-Endpunkte bleiben unter `/api/...`, liegen in Laravel ab
 
 ## Öffentliche Seiten
 
-| URL (unverändert) | Quelle | Laravel | Etappe | Status |
-|---|---|---|---|---|
-| `/` | app/page.tsx | `public.home` | 3 | Platzhalter vorhanden |
-| `/hotel` | app/hotel/page.tsx | `HotelController@index` | 3 | OFFEN |
-| `/hotel/buchen` | app/hotel/buchen/page.tsx | `BookingController@show` | 2 | OFFEN |
-| `/hotel/zimmerbild/{id}` | app/hotel/zimmerbild/[id]/route.ts (GET) | `RoomImageController@show` (Binärauslieferung mit Cache-Headern) | 3 | OFFEN |
-| `/restaurant` | app/restaurant/page.tsx | `RestaurantController@index` | 3 | OFFEN |
-| `/restaurant/speisekarte` | app/restaurant/speisekarte/page.tsx | `MenuController@show` | 3 | OFFEN |
-| `/restaurant/gassenverkauf` | app/restaurant/gassenverkauf/page.tsx | `MenuController@takeaway` | 3 | OFFEN |
-| `/karten/{slug}` | app/karten/[slug]/route.ts (GET) | `MenuCardController@show` (PDF-Auslieferung) | 4 | OFFEN |
-| `/fruehstueck` | app/fruehstueck/page.tsx | `Route::view` | 3 | OFFEN |
-| `/kontakt` | app/kontakt/page.tsx | `Route::view` | 3 | OFFEN |
-| `/impressum` | app/impressum/page.tsx | `Route::view` mit unverändertem Inhalt | 3 | OFFEN |
-| `/datenschutz` | app/datenschutz/page.tsx | `Route::view` mit unverändertem Inhalt | 3 | OFFEN |
-| `/agb` | app/agb/page.tsx | `Route::view` mit unverändertem Inhalt | 3 | OFFEN |
-| `/stornobedingungen` | app/stornobedingungen/page.tsx | Controller (liest Richtlinie aus der DB) | 3 | OFFEN |
-| `/sitemap.xml` | app/sitemap.ts | `SitemapController` | 3 | OFFEN |
-| `/robots.txt` | app/robots.ts | `RobotsController`, dynamisch, denn `public/robots.txt` des Gerüsts wird entfernt bzw. ersetzt | 3 | OFFEN |
-| 404 / 500 | app/not-found.tsx, app/error.tsx | `resources/views/errors/404,500.blade.php` | 9 | OFFEN |
-| `/login` | app/login/page.tsx | `LoginController@show` / POST `/login` | 1 | **GETESTET** |
+Alle Seiten in `routes/public.php` (Gruppe `public`: keine Sitzung, kein Cookie, kein CSRF-Token im HTML). Prüfung: `PageParityTest` (statisch gegen A) und Browsertests in `tests/Browser/`.
+
+| URL (unverändert) | Quelle | Laravel | Status |
+|---|---|---|---|
+| `/` | app/page.tsx | `Route::view` → `public.home` | **GETESTET** |
+| `/hotel` | app/hotel/page.tsx | `Web\HotelPageController` | **GETESTET** |
+| `/hotel/buchen` | app/hotel/buchen/page.tsx + layout.tsx | `Route::view` → `public.hotel.buchen`, Logik `resources/js/booking.js` | **GETESTET** (statisch + Browser 72 Prüfungen) |
+| `/hotel/zimmerbild/{id}` | app/hotel/zimmerbild/[id]/route.ts | `Web\FileController@roomImage` | **GETESTET** |
+| `/restaurant` | app/restaurant/page.tsx | `Web\RestaurantPageController` | **GETESTET** |
+| `/restaurant/speisekarte` | app/restaurant/speisekarte/page.tsx | `Route::view` + `<x-public-menu>` | **GETESTET** |
+| `/restaurant/gassenverkauf` | app/restaurant/gassenverkauf/page.tsx | Closure-Route + `<x-public-menu>` | **GETESTET** |
+| `/karten/{slug}` | app/karten/[slug]/route.ts | `Web\FileController@menuCard` | **GETESTET** |
+| `/fruehstueck` | app/fruehstueck/page.tsx | `Route::view` | **GETESTET** |
+| `/kontakt`, `/impressum`, `/datenschutz` | app/…/page.tsx | `Route::view`, Texte wörtlich | **GETESTET** |
+| `/agb`, `/stornobedingungen` | app/…/page.tsx | `Web\LegalPageController` (Werte aus der DB) | **GETESTET** |
+| `/sitemap.xml`, `/robots.txt` | app/sitemap.ts, app/robots.ts | `Web\SeoController` | **GETESTET** |
+| 404 / 500 | app/not-found.tsx, app/error.tsx | `errors/404`, `errors/500` | 404 **GETESTET**, 500 IMPLEMENTIERT |
+| `/login` | app/login/page.tsx | `LoginController` (Gruppe `web`) | **GETESTET** |
+
+## Öffentliche Formular-Endpunkte (Gruppe `web`: Sitzung + CSRF `X-CSRF-TOKEN`)
+
+| Endpunkt | Quelle | Laravel | Status |
+|---|---|---|---|
+| POST `/api/hotel/verfuegbarkeit` | app/api/hotel/verfuegbarkeit/route.ts | `Hotel\AvailabilityController` | **GETESTET** |
+| POST `/api/hotel/buchung` | app/api/hotel/buchung/route.ts | `Hotel\BookingController` | **GETESTET** |
+| POST `/api/hotel/zahlung/setup` | app/api/hotel/zahlung/setup/route.ts | `Hotel\CardSetupController` – bis Etappe 5 immer 503 „Die Kartenhinterlegung ist derzeit nicht verfügbar.“ (wie A ohne Anbieter) | GETESTET (Stand Etappe 3) |
+| POST `/api/reservations` | app/api/reservations/route.ts | `Restaurant\ReservationController` | **GETESTET** |
+| GET `/api/csrf-token` | – (neu, D7) | Closure: `{token}`, `Cache-Control: no-store`; startet die Sitzung | **GETESTET** |
 
 ## Authentifizierung
 
@@ -104,8 +112,8 @@ Fehlerformat wie in der Quelle (`lib/admin-api.ts handle()`): `{ "error": "…",
 |---|---|---|---|
 | `/api/hotel/verfuegbarkeit` | POST | CSRF | 2 – **GETESTET** |
 | `/api/hotel/buchung` | POST | CSRF, 8/Aufrufer + 5/E-Mail je 15 min, Transaktion mit Zeilensperre | 2 – **GETESTET** |
-| `/api/hotel/zahlung/setup` | POST | CSRF, Throttle; nur SetupIntent, **keine Zahlung** | 5 |
-| `/api/reservations` | POST | CSRF, Throttle | 4 |
+| `/api/hotel/zahlung/setup` | POST | CSRF; nur SetupIntent, **keine Zahlung**; bis Etappe 5: 503 | 3 (Gerüst) / 5 |
+| `/api/reservations` | POST | CSRF, 8/Aufrufer + 4/E-Mail je 10 min | 3 – **GETESTET** |
 
 ## Eingehende Aufrufe (ohne CSRF, mit Signatur)
 

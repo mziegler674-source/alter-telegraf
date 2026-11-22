@@ -1,0 +1,1 @@
+{"source":"A @ acb5aae","file":"app/robots.ts","body":"User-Agent: *\nAllow: /\nDisallow: /admin\nDisallow: /admin/\nDisallow: /api/\nDisallow: /login\n\nHost: http://localhost\nSitemap: http://localhost/sitemap.xml\n"}

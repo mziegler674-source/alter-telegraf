@@ -17,6 +17,10 @@ try {
     Push-Location $dir
     node --no-warnings --experimental-transform-types --import ./register.mjs ./generate-fixtures.mjs
     if ($LASTEXITCODE -ne 0) { throw "Fixture-Erzeugung fehlgeschlagen ($LASTEXITCODE)." }
+    node --no-warnings --experimental-transform-types --import ./register.mjs ./generate-mail-fixtures.mjs
+    if ($LASTEXITCODE -ne 0) { throw "Mail-Fixtures fehlgeschlagen ($LASTEXITCODE)." }
+    node --no-warnings --experimental-transform-types --import ./register.mjs ./generate-admin-fixtures.mjs
+    if ($LASTEXITCODE -ne 0) { throw "Admin-Fixtures fehlgeschlagen ($LASTEXITCODE)." }
 } finally {
     Pop-Location
     Remove-Item Env:AUTH_SECRET -ErrorAction SilentlyContinue

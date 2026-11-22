@@ -1,6 +1,6 @@
 # Migrations-Masterplan Alter Telegraf: Next.js/PostgreSQL → Laravel/MySQL
 
-Stand: 20.11.2026 · Fortschritt: [FORTSCHRITT.md](FORTSCHRITT.md)
+Stand: 22.11.2026 · Fortschritt: [FORTSCHRITT.md](FORTSCHRITT.md)
 
 ## 1. Verbindliche Entscheidungen
 
@@ -19,7 +19,8 @@ Stand: 20.11.2026 · Fortschritt: [FORTSCHRITT.md](FORTSCHRITT.md)
 - Die Produktionsdatenbank (Prisma Postgres) wird **nicht** angesprochen, auch nicht lesend. Es gibt auf diesem Rechner keine Zugangsdaten dafür.
 - Es gibt keine Produktionsmigration, keine Änderungen an echten Buchungen, Gästen, Tarifen, Stornobedingungen oder Admin-Konten.
 - Es werden keine echten E-Mails versendet (`MAIL_MAILER=log`/`array`) und keine echten Zahlungen ausgelöst (nur `sk_test_`, Live-Schlüssel abgewiesen).
-- Es gibt keine Commits, keinen Push und kein Deployment ohne ausdrücklichen Auftrag.
+- Es gibt keinen Push und kein Deployment ohne ausdrücklichen Auftrag.
+- Seit 22.11.2026 werden abgeschlossene Etappen lokal auf `laravel-migration` committet. Vorher wird der Git-Status geprüft. Aufgenommen werden nur geprüfte Projektdateien, keine Secrets, keine `.env`-Dateien und keine Dateien der Testdatenbank.
 
 Technisch durchgesetzt durch:
 
@@ -32,21 +33,23 @@ Technisch durchgesetzt durch:
 
 ## 3. Etappen
 
+Stand der Etappen: 22.11.2026. Einzelheiten und Belege stehen in FORTSCHRITT.md, der Arbeitsstand in SESSION_STATE.md.
+
 | Etappe | Inhalt | Status |
 |---|---|---|
-| **1** | Grundstruktur, Testdatenbank, Schema, Models, Authentifizierung, Routing-Konzept, Blade-Gerüst, Dokumentation | **abgeschlossen** (siehe FORTSCHRITT.md) |
-| 2 | Buchungskern: Geld, Zeit, Verfügbarkeit, Zuteilung, Preise inkl. Kurtaxe, Aktionen, Buchungsstrecke, Doppelbuchungsschutz mit Nebenläufigkeitstest, Storno, No-Show, Seeder aus `seed-hotel.mjs` (nur Testdaten) | als Nächstes |
-| 3 | Öffentliche Website: alle Seiten, Bilder, Rechtsseiten wörtlich, Sitemap, robots, SEO | |
-| 4 | Restaurant: Reservierung, Tagesmenü, Vorlagen, Speisekarte, Gassenverkauf, PDFs | |
-| 5 | Kartengarantie: Stripe-SetupIntent, 3-D Secure, Webhook, Idempotenz (nur Testmodus) | |
-| 6 | Hotel-Verwaltung: alle 13 Bereiche | |
-| 7 | Vertriebskanal: Zuordnung, Sync-Aufträge, Webhook, Scheduler | |
-| 8 | E-Mail: Vorlagen, Versandprotokoll, kein Versand ohne SMTP | |
-| 9 | Sicherheit: Header, Fehlerseiten, Upload-Prüfung, Log-Hygiene, Sicherheitsreview | |
-| 10 | Datenübernahme: Skript PostgreSQL → MySQL, nur gegen eine freigegebene Kopie bzw. anonymisierte Daten, Abgleich von Anzahlen, Summen und Beziehungen | **Freigabe nötig** |
-| 11 | Hosting: Checkliste, Deployment-Paket, Anleitung, Cronjobs | |
+| **1** | Grundstruktur, Testdatenbank, Schema, Models, Authentifizierung, Routing-Konzept, Blade-Gerüst, Dokumentation | **abgenommen** (20.11.), committet |
+| **2** | Buchungskern: Geld, Zeit, Verfügbarkeit, Zuteilung, Preise inkl. Kurtaxe, Aktionen, Buchungsstrecke, Doppelbuchungsschutz mit Nebenläufigkeitstest, Storno, No-Show, Seeder aus `seed-hotel.mjs` (nur Testdaten) | **abgenommen** (20.11.), committet |
+| 3 | Öffentliche Website: alle Seiten, Bilder, Rechtsseiten wörtlich, Sitemap, robots, SEO, Reservierung, Buchungsstrecke | GETESTET, Abnahme nach dem Regressionstest |
+| 4 | Verwaltung Restaurant **und Hotel** (alle 13 Bereiche, damit auch die frühere Etappe 6) | GETESTET (22.11.) |
+| 5 | Kartengarantie: Stripe-SetupIntent, Webhook, Idempotenz (nur Testmodus) | GETESTET mit Testanbieter. Echtes Testkonto blockiert, weil Schlüssel fehlen. |
+| 6 | Hotel-Verwaltung | in Etappe 4 enthalten |
+| 7 | Vertriebskanal: Zuordnung, Sync-Aufträge, Webhook, Scheduler, Verwaltung | GETESTET mit Mock-Kanal. Echter Kanal blockiert (A hat keinen). |
+| 8 | E-Mail: Vorlagen, Versandprotokoll, kein Versand ohne SMTP | GETESTET (STARTTLS-Pflicht mit Etappe 9) |
+| 9 | Sicherheit: Header, Fehlerseiten, Upload-Prüfung, Log-Hygiene, Sicherheitsreview | IN ARBEIT |
+| 10 | Datenübernahme: Skript PostgreSQL → MySQL, nur gegen eine freigegebene Kopie bzw. anonymisierte Daten, Abgleich von Anzahlen, Summen und Beziehungen | OFFEN. Wird nur vorbereitet, die Ausführung braucht eine **Freigabe**. |
+| 11 | Hosting: Checkliste, Deployment-Paket, Anleitung, Cronjobs | OFFEN. Wird nur vorbereitet, **kein Deployment**. |
 
-Die Reihenfolge stellt den Buchungskern (2) vor die Website (3), weil Website, Verwaltung und Zahlung darauf aufbauen.
+Die Reihenfolge stellt den Buchungskern (2) vor die Website (3), weil Website, Verwaltung und Zahlung darauf aufbauen. Teile von 5, 7 und 8 wurden vorgezogen, weil die Verwaltung sie braucht.
 
 ## 4. Zuordnung der Umgebungsvariablen
 
@@ -83,5 +86,6 @@ Die Reihenfolge stellt den Buchungskern (2) vor die Website (3), weil Website, V
 1. **Prüfung des Produktionsmarkers** (`9d59143b` oder `81680afa`): lesend, durch den Betreiber oder mit einem nur lesenden Zugang.
 2. **Datenkopie für den Übernahmetest**: welche Kopie, anonymisiert oder nicht, und wer sie erzeugt.
 3. Optionale Erweiterungen aus B: jeweils einzeln.
-4. Offene Entscheidungen aus FORTSCHRITT.md (Sperrkennzeichen, Sitzungsdauer).
-5. Produktionsmigration, Go-live und DNS-Umstellung, jeweils einzeln und ausdrücklich.
+4. Offene Entscheidungen aus FORTSCHRITT.md (Abschnitt „Offene Entscheidungen des Betreibers“). Sperrkennzeichen und Sitzungsdauer sind am 20.11. entschieden, L1, E1, Commits und Stripe am 22.11.
+5. Stripe-Testschlüssel (`sk_test_`, `pk_test_`, `whsec_`) für die Probe gegen das echte Testkonto.
+6. Produktionsmigration, Go-live und DNS-Umstellung, jeweils einzeln und ausdrücklich.

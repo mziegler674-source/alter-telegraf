@@ -46,9 +46,36 @@ return [
     ],
 
     // Missbrauchsschutz der Buchungsstrecke (app/api/hotel/buchung/route.ts)
+    // Vertriebskanal (lib/hotel/channel/index.ts). Ohne alle vier Werte ist
+    // kein Kanal eingerichtet; derzeit gibt es nur den Testkanal "mock".
+    'channel' => [
+        'provider' => env('CHANNEL_PROVIDER'),
+        'property_id' => env('CHANNEL_PROPERTY_ID'),
+        'token' => env('CHANNEL_API_TOKEN'),
+        'webhook_secret' => env('CHANNEL_WEBHOOK_SECRET'),
+    ],
+
+    // Geplanter Lauf GET /api/cron/channel (Bearer-Token). Auf Managed
+    // Hosting bevorzugt: php artisan schedule:run per Cron.
+    'cron_secret' => env('CRON_SECRET'),
+
+    // Kartenerfassung (app/api/hotel/zahlung/setup/route.ts): 10 je Aufrufer,
+    // 5 je E-Mail-Adresse in 10 Minuten.
+    'card_setup_limits' => [
+        'caller' => ['limit' => 10, 'window' => 600],
+        'email' => ['limit' => 5, 'window' => 600],
+    ],
+
     'booking_limits' => [
         'caller' => ['limit' => 8, 'window' => 900],
         'email' => ['limit' => 5, 'window' => 900],
+    ],
+
+    // Tischreservierung (app/api/reservations/route.ts): 8 je Aufrufer und
+    // 4 je E-Mail-Adresse in 10 Minuten.
+    'reservation_limits' => [
+        'caller' => ['limit' => 8, 'window' => 600],
+        'email' => ['limit' => 4, 'window' => 600],
     ],
 
 ];

@@ -58,7 +58,7 @@
         </a>
 
         <div class="mt-8 flex justify-center">
-            @include('partials.legal-links')
+            <x-legal-links tone="hell" />
         </div>
     </div>
 </main>

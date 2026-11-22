@@ -11,10 +11,20 @@ return Application::configure(basePath: dirname(__DIR__))
         web: __DIR__.'/../routes/web.php',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
+        // Oeffentliche Seiten OHNE Sitzung und OHNE Cookie. Die
+        // Datenschutzerklaerung der Quelle sagt: "Fuer Gaeste der oeffentlichen
+        // Seiten wird kein Cookie gesetzt." (app/datenschutz/page.tsx)
+        then: function () {
+            \Illuminate\Support\Facades\Route::middleware('public')->group(__DIR__.'/../routes/public.php');
+        },
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
             'role' => EnsureUserHasRole::class,
+        ]);
+
+        $middleware->group('public', [
+            \Illuminate\Routing\Middleware\SubstituteBindings::class,
         ]);
 
         // Wie in der Quelle: ohne Anmeldung -> /login, angemeldet auf /login -> /admin

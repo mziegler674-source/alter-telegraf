@@ -35,8 +35,9 @@ class AccessControlTest extends TestCase
     {
         $admin = User::factory()->create();
 
-        $this->actingAs($admin)->get('/admin')->assertOk()->assertSee($admin->email);
-        $this->actingAs($admin)->get('/admin/hotel')->assertOk()->assertSee('Hotelverwaltung');
+        $this->actingAs($admin)->get('/admin')->assertOk()->assertSee('Verwaltungsportal');
+        // Uebersicht wie app/admin/hotel/page.tsx (ohne Stammdaten: "Hotel-PMS")
+        $this->actingAs($admin)->get('/admin/hotel')->assertOk()->assertSee('Hotel-PMS')->assertSee('Bereiche');
     }
 
     #[Test]

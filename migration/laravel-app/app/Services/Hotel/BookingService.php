@@ -68,13 +68,24 @@ class BookingService
         $bookingId = $result['bookingId'];
         unset($result['bookingId']);
 
-        // Nach dem Commit. Bestaetigungsmail (Etappe 8) und Meldung an den
-        // Vertriebskanal (Etappe 7) haengen an diesem Ereignis und koennen
-        // die festgeschriebene Buchung nicht mehr gefaehrden.
+        // Reihenfolge wie in der Quelle: Die Buchung ist festgeschrieben, erst
+        // danach geht die Bestaetigung hinaus (auch bei einer erkannten
+        // Wiederholung). Ein Fehler beim Versand gefaehrdet sie nicht mehr.
+        $confirmationMail = null;
+
+        try {
+            $confirmationMail = app(\App\Services\Mail\Notifications::class)->sendHotelBookingConfirmation($bookingId)['status'] ?? null;
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error('Booking confirmation mail error: '.$e->getMessage());
+        }
+
+        // Die Buchung ist bestaetigt. Ob ein Vertriebskanal davon erfaehrt, ist
+        // eine getrennte Frage: Auftrag in sync_jobs (wirft nie).
+        app(\App\Services\Channel\ChannelSync::class)->enqueueAvailabilityForBooking($bookingId);
+
         event(new BookingPlaced($bookingId, $result['duplicate']));
 
-        // Mailversand ist noch nicht uebertragen -> wie "nicht verschickt".
-        return [...$result, 'confirmationMail' => null];
+        return [...$result, 'confirmationMail' => $confirmationMail];
     }
 
     private function store(array $input): array

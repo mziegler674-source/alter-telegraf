@@ -1,23 +1,101 @@
-{{--
-    Platzhalter der Startseite im Grundgeruest. Die Startseite der Quelle
-    (app/page.tsx) wird in der Etappe "Oeffentliche Website" vollstaendig
-    uebertragen. Bis dahin nicht im Suchindex.
---}}
+{{-- Uebertragen aus app/page.tsx der Quelle. Keine eigenen Metadaten (Vorgaben aus app/layout.tsx). --}}
 @extends('layouts.base')
 
-@section('robots', 'noindex, nofollow')
+@section('canonical', '/')
 
 @section('body')
-<main class="flex min-h-screen items-center justify-center px-6">
-    <div class="max-w-xl text-center">
-        <p class="text-sm font-semibold tracking-[0.18em] text-[#211f1b]">ALTER TELEGRAF</p>
-        <h1 class="mt-4 text-4xl text-[#211f1b]">Hendl-Eck Graz</h1>
-        <p class="mt-4 text-sm leading-6 text-[#756f64]">
-            Laravel-Grundgerüst. Die öffentlichen Seiten werden in einer späteren Etappe übertragen.
-        </p>
-        <div class="mt-8 flex justify-center">
-            @include('partials.legal-links')
+<x-navbar />
+
+<main class="bg-[#f5f1e8] text-[#211f1b]">
+    {{-- HERO. Bildmittelpunkt auf das Band mit Portal und Schriftzug (45 %), siehe Quelle. --}}
+    <section class="relative min-h-[100svh] overflow-hidden bg-[#211f1b]">
+        <div class="absolute inset-0 bg-[position:50%_45%] bg-cover bg-no-repeat" style="background-image: url('/images/haus-frontal.jpg')"></div>
+        <div class="absolute inset-0 bg-black/40"></div>
+        <div class="absolute inset-0 bg-gradient-to-b from-[#211f1b]/10 via-[#211f1b]/35 to-[#211f1b]/95"></div>
+
+        <div class="relative mx-auto flex min-h-[100svh] max-w-7xl flex-col px-4 pt-24 sm:px-8 sm:pt-28 lg:px-10 lg:pt-32">
+            <div class="flex flex-1 flex-col items-center justify-center text-center pb-8 sm:pb-10 lg:pb-12 max-[800px]:justify-center max-[800px]:pb-6">
+                <p class="mb-4 text-[9px] font-bold uppercase tracking-[0.25em] text-[#d8c39a] sm:mb-5 sm:text-xs sm:tracking-[0.32em] lg:mb-6 lg:text-sm lg:tracking-[0.35em]">Seit über 80 Jahren in Graz</p>
+
+                <h1 class="max-w-[950px] font-serif text-[2.65rem] leading-[0.92] text-[#f5f1e8] sm:text-6xl md:text-7xl lg:text-8xl max-[800px]:text-[2.7rem]">Hendl-Eck<br><span class="italic text-[#d8c39a]">Alter Telegraf</span></h1>
+
+                <p class="mt-5 max-w-[650px] text-sm leading-6 text-white/80 sm:mt-6 sm:text-base sm:leading-7 lg:mt-8 lg:text-xl lg:leading-8 max-[800px]:mt-4 max-[800px]:text-[13px] max-[800px]:leading-5">Familienbetrieb in der Grabenstraße: traditionelles Grazer
+                    Wirtshaus mit Gastgarten – und gemütliche Zimmer zum Übernachten, beides unter einem Dach.</p>
+            </div>
+
+            <div class="grid grid-cols-2 overflow-hidden border-t border-white/10 shrink-0">
+                <a href="/restaurant" class="group border-r border-white/10 bg-[#211f1b]/90 px-4 py-5 backdrop-blur-md transition duration-300 hover:bg-[#315c45]/90 sm:px-7 sm:py-7 lg:px-10 lg:py-9 max-[800px]:px-3 max-[800px]:py-4">
+                    <p class="text-[8px] font-bold uppercase tracking-[0.22em] text-[#d8c39a] sm:text-xs sm:tracking-[0.3em] max-[800px]:text-[8px]">Restaurant</p>
+                    <h2 class="mt-1 font-serif text-lg text-white sm:mt-2 sm:text-3xl lg:text-4xl max-[800px]:text-[1.15rem]">Hendl-Eck</h2>
+                    <p class="mt-2 max-w-sm text-[11px] leading-4 text-white/60 sm:text-sm sm:leading-6 max-[800px]:text-[10px] max-[800px]:leading-4"><span class="sm:hidden">Speisekarte &amp; Reservierung</span><span class="hidden sm:inline">Speisekarte, Tagesempfehlung und Tischreservierung.</span></p>
+                    <span class="mt-3 inline-flex text-[10px] font-semibold text-[#d8c39a] sm:mt-5 sm:text-sm max-[800px]:mt-3 max-[800px]:text-[10px]">Zum Restaurant →</span>
+                </a>
+
+                <a href="/hotel" class="group bg-[#211f1b]/90 px-4 py-5 backdrop-blur-md transition duration-300 hover:bg-[#315c45]/90 sm:px-7 sm:py-7 lg:px-10 lg:py-9 max-[800px]:px-3 max-[800px]:py-4">
+                    <p class="text-[8px] font-bold uppercase tracking-[0.22em] text-[#d8c39a] sm:text-xs sm:tracking-[0.3em] max-[800px]:text-[8px]">Hotel</p>
+                    <h2 class="mt-1 font-serif text-lg text-white sm:mt-2 sm:text-3xl lg:text-4xl max-[800px]:text-[1.15rem]">Alter Telegraf</h2>
+                    <p class="mt-2 max-w-sm text-[11px] leading-4 text-white/60 sm:text-sm sm:leading-6 max-[800px]:text-[10px] max-[800px]:leading-4"><span class="sm:hidden">Zimmer &amp; Aufenthalt</span><span class="hidden sm:inline">Zimmer, Ausstattung und Aufenthalt anfragen.</span></p>
+                    <span class="mt-3 inline-flex text-[10px] font-semibold text-[#d8c39a] sm:mt-5 sm:text-sm max-[800px]:mt-3 max-[800px]:text-[10px]">Zum Hotel →</span>
+                </a>
+            </div>
         </div>
-    </div>
+    </section>
+
+    {{-- UEBER UNS --}}
+    <section class="px-5 py-20 sm:px-8 sm:py-24 lg:px-10 lg:py-32">
+        <div class="mx-auto grid max-w-7xl gap-12 sm:gap-16 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
+            <div>
+                <p class="mb-4 text-xs font-bold uppercase tracking-[0.28em] text-[#b08a4a] sm:mb-5 sm:text-sm sm:tracking-[0.3em]">Ein Stück Graz</p>
+                <h2 class="font-serif text-4xl leading-tight sm:text-5xl">Tradition,<br><span class="italic text-[#b08a4a]">die bleibt.</span></h2>
+                <p class="mt-5 max-w-xl text-base leading-7 text-[#756f64] sm:mt-6 sm:text-lg sm:leading-8">Das Hendl-Eck im Alten Telegraf gehört seit über 80 Jahren zur
+                    Grazer Wirtshauskultur – ehrliche Küche, regionale Zutaten und herzliche Gastfreundschaft. Wer bei uns übernachten möchte,
+                    findet direkt im Haus gemütliche Hotelzimmer.</p>
+            </div>
+
+            <div class="border border-[#211f1b]/10 bg-[#e9e2d5] p-6 sm:p-8 lg:p-10">
+                <p class="text-xs font-bold uppercase tracking-[0.28em] text-[#b08a4a]">Auf einen Blick</p>
+                <div class="mt-7 space-y-6 sm:mt-8">
+                    <div class="border-b border-[#211f1b]/10 pb-6">
+                        <p class="text-3xl font-semibold text-[#211f1b]">80+</p>
+                        <p class="mt-1 text-sm uppercase tracking-wider text-[#756f64]">Jahre Hendl-Eck in Graz</p>
+                    </div>
+                    <div>
+                        <p class="text-2xl font-semibold text-[#211f1b]">Mitten in Graz</p>
+                        <p class="mt-1 text-sm leading-6 text-[#756f64]">Grabenstraße 12 · 8010 Graz</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    {{-- FOOTER (eigens gestaltet, wie in der Quelle) --}}
+    <footer class="bg-[#211f1b] px-5 py-14 text-white sm:px-8 sm:py-16 lg:px-10">
+        <div class="mx-auto max-w-7xl">
+            <div class="grid gap-10 md:grid-cols-3">
+                <div>
+                    <p class="text-lg font-semibold tracking-[0.18em]">ALTER TELEGRAF</p>
+                    <p class="mt-2 text-[10px] uppercase tracking-[0.35em] text-[#c9a96a]">Hendl-Eck · Graz</p>
+                </div>
+                <div>
+                    <p class="text-sm font-semibold uppercase tracking-wider text-white/50">Adresse</p>
+                    <p class="mt-3 text-white/80">Grabenstraße 12<br>8010 Graz</p>
+                </div>
+                <div>
+                    <p class="text-sm font-semibold uppercase tracking-wider text-white/50">Kontakt</p>
+                    <a href="tel:+43316686558" class="mt-3 block text-white/80 transition hover:text-[#c9a96a]">+43 316 686558</a>
+                </div>
+            </div>
+
+            <div class="mt-12 border-t border-white/10 pt-8">
+                <p class="text-sm font-semibold uppercase tracking-wider text-white/50">Online bestellen</p>
+                <div class="mt-4"><x-delivery-buttons /></div>
+            </div>
+
+            <div class="mt-10 flex flex-col gap-5 border-t border-white/10 pt-6 text-white/45 sm:flex-row sm:items-center sm:justify-between">
+                <p class="text-sm">© {{ now(config('site.timezone'))->year }} Alter Telegraf · Hendl-Eck Graz</p>
+                <x-legal-links />
+            </div>
+        </div>
+    </footer>
 </main>
 @endsection

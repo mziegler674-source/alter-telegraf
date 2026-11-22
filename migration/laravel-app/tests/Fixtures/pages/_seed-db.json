@@ -1,0 +1,797 @@
+{
+    "source": "ParitySeeder (Testdatenbank)",
+    "tables": {
+        "Hotel": [
+            {
+                "id": 1,
+                "name": "Hotel Alter Telegraf",
+                "slug": "alter-telegraf",
+                "legalName": null,
+                "vatId": null,
+                "street": "Grabenstraße 12",
+                "postalCode": "8010",
+                "city": "Graz",
+                "countryCode": "AT",
+                "latitude": null,
+                "longitude": null,
+                "phone": "+43 316 686558",
+                "fax": null,
+                "email": "hotel@altertelegraf.at",
+                "timezone": "Europe\/Vienna",
+                "currency": "EUR",
+                "checkInFrom": "16:00:00",
+                "checkOutUntil": "12:00:00",
+                "receptionFrom": "08:00:00",
+                "receptionUntil": "22:00:00",
+                "defaultVatRate": null,
+                "createdAt": "2026-11-21 15:16:25.000000",
+                "updatedAt": null
+            }
+        ],
+        "RoomType": [
+            {
+                "id": 1,
+                "hotelId": 1,
+                "code": "EZ",
+                "name": "Einzelzimmer",
+                "slug": "einzelzimmer",
+                "description": "Testtext Einzelzimmer lang.\nZweite Zeile.",
+                "shortDescription": "Testtext Einzelzimmer kurz.",
+                "standardOccupancy": 1,
+                "maxOccupancy": 1,
+                "maxAdults": 1,
+                "maxChildren": null,
+                "bedConfiguration": null,
+                "sizeSqm": 14,
+                "pricingMode": "PER_ROOM",
+                "breakfastIncluded": false,
+                "channelCode": null,
+                "sortOrder": 10,
+                "active": true,
+                "createdAt": "2026-11-21 15:16:25.000000"
+            },
+            {
+                "id": 2,
+                "hotelId": 1,
+                "code": "DZ",
+                "name": "Doppelzimmer",
+                "slug": "doppelzimmer",
+                "description": "Testtext Doppelzimmer lang.",
+                "shortDescription": "Testtext Doppelzimmer kurz.",
+                "standardOccupancy": 2,
+                "maxOccupancy": 2,
+                "maxAdults": 2,
+                "maxChildren": null,
+                "bedConfiguration": null,
+                "sizeSqm": 20,
+                "pricingMode": "PER_ROOM",
+                "breakfastIncluded": false,
+                "channelCode": null,
+                "sortOrder": 20,
+                "active": true,
+                "createdAt": "2026-11-21 15:16:25.000000"
+            },
+            {
+                "id": 3,
+                "hotelId": 1,
+                "code": "DZS",
+                "name": "Doppelzimmer mit Schlafsofa",
+                "slug": "doppelzimmer-mit-schlafsofa",
+                "description": "Testtext Schlafsofa lang.",
+                "shortDescription": null,
+                "standardOccupancy": 2,
+                "maxOccupancy": 4,
+                "maxAdults": 4,
+                "maxChildren": null,
+                "bedConfiguration": null,
+                "sizeSqm": null,
+                "pricingMode": "PER_ROOM",
+                "breakfastIncluded": false,
+                "channelCode": null,
+                "sortOrder": 30,
+                "active": true,
+                "createdAt": "2026-11-21 15:16:25.000000"
+            }
+        ],
+        "Room": [
+            {
+                "id": 1,
+                "hotelId": 1,
+                "roomTypeId": 1,
+                "number": "11",
+                "floor": null,
+                "bedType": "EINZELBETT",
+                "maxOccupancy": 1,
+                "bedConfiguration": "1 Einzelbett",
+                "status": "CLEAN",
+                "notes": null,
+                "active": true,
+                "createdAt": "2026-11-21 15:16:25.000000"
+            },
+            {
+                "id": 2,
+                "hotelId": 1,
+                "roomTypeId": 1,
+                "number": "12",
+                "floor": null,
+                "bedType": "EINZELBETT",
+                "maxOccupancy": 1,
+                "bedConfiguration": "1 Einzelbett",
+                "status": "CLEAN",
+                "notes": null,
+                "active": true,
+                "createdAt": "2026-11-21 15:16:25.000000"
+            },
+            {
+                "id": 3,
+                "hotelId": 1,
+                "roomTypeId": 1,
+                "number": "14",
+                "floor": null,
+                "bedType": "EINZELBETT",
+                "maxOccupancy": 1,
+                "bedConfiguration": "1 Einzelbett",
+                "status": "CLEAN",
+                "notes": null,
+                "active": true,
+                "createdAt": "2026-11-21 15:16:25.000000"
+            },
+            {
+                "id": 4,
+                "hotelId": 1,
+                "roomTypeId": 2,
+                "number": "15",
+                "floor": null,
+                "bedType": "DOPPELBETT",
+                "maxOccupancy": 2,
+                "bedConfiguration": "1 Doppelbett",
+                "status": "CLEAN",
+                "notes": null,
+                "active": true,
+                "createdAt": "2026-11-21 15:16:25.000000"
+            },
+            {
+                "id": 5,
+                "hotelId": 1,
+                "roomTypeId": 2,
+                "number": "16",
+                "floor": null,
+                "bedType": "DOPPELBETT",
+                "maxOccupancy": 2,
+                "bedConfiguration": "1 Doppelbett",
+                "status": "CLEAN",
+                "notes": null,
+                "active": true,
+                "createdAt": "2026-11-21 15:16:25.000000"
+            },
+            {
+                "id": 6,
+                "hotelId": 1,
+                "roomTypeId": 1,
+                "number": "17",
+                "floor": null,
+                "bedType": "EINZELBETT",
+                "maxOccupancy": 1,
+                "bedConfiguration": "1 Einzelbett",
+                "status": "CLEAN",
+                "notes": null,
+                "active": true,
+                "createdAt": "2026-11-21 15:16:25.000000"
+            },
+            {
+                "id": 7,
+                "hotelId": 1,
+                "roomTypeId": 1,
+                "number": "18",
+                "floor": null,
+                "bedType": "EINZELBETT",
+                "maxOccupancy": 1,
+                "bedConfiguration": "1 Einzelbett",
+                "status": "CLEAN",
+                "notes": null,
+                "active": true,
+                "createdAt": "2026-11-21 15:16:25.000000"
+            },
+            {
+                "id": 8,
+                "hotelId": 1,
+                "roomTypeId": 1,
+                "number": "19",
+                "floor": null,
+                "bedType": "EINZELBETT",
+                "maxOccupancy": 1,
+                "bedConfiguration": "1 Einzelbett",
+                "status": "CLEAN",
+                "notes": null,
+                "active": true,
+                "createdAt": "2026-11-21 15:16:25.000000"
+            },
+            {
+                "id": 9,
+                "hotelId": 1,
+                "roomTypeId": 1,
+                "number": "20",
+                "floor": null,
+                "bedType": "EINZELBETT",
+                "maxOccupancy": 1,
+                "bedConfiguration": "1 Einzelbett",
+                "status": "CLEAN",
+                "notes": null,
+                "active": true,
+                "createdAt": "2026-11-21 15:16:25.000000"
+            },
+            {
+                "id": 10,
+                "hotelId": 1,
+                "roomTypeId": 3,
+                "number": "21",
+                "floor": null,
+                "bedType": "DOPPELBETT_PLUS_ZWEI",
+                "maxOccupancy": 4,
+                "bedConfiguration": "1 Doppelbett + 2 weitere Betten",
+                "status": "CLEAN",
+                "notes": null,
+                "active": true,
+                "createdAt": "2026-11-21 15:16:25.000000"
+            },
+            {
+                "id": 11,
+                "hotelId": 1,
+                "roomTypeId": 3,
+                "number": "22",
+                "floor": null,
+                "bedType": "DOPPELBETT_PLUS_ZWEI",
+                "maxOccupancy": 4,
+                "bedConfiguration": "1 Doppelbett + 2 weitere Betten",
+                "status": "CLEAN",
+                "notes": null,
+                "active": true,
+                "createdAt": "2026-11-21 15:16:25.000000"
+            },
+            {
+                "id": 12,
+                "hotelId": 1,
+                "roomTypeId": 2,
+                "number": "23",
+                "floor": null,
+                "bedType": "DOPPELBETT",
+                "maxOccupancy": 2,
+                "bedConfiguration": "1 Doppelbett",
+                "status": "CLEAN",
+                "notes": null,
+                "active": true,
+                "createdAt": "2026-11-21 15:16:25.000000"
+            },
+            {
+                "id": 13,
+                "hotelId": 1,
+                "roomTypeId": 3,
+                "number": "24",
+                "floor": null,
+                "bedType": "DOPPELBETT_PLUS_ZWEI",
+                "maxOccupancy": 4,
+                "bedConfiguration": "1 Doppelbett + 2 weitere Betten",
+                "status": "CLEAN",
+                "notes": null,
+                "active": true,
+                "createdAt": "2026-11-21 15:16:25.000000"
+            },
+            {
+                "id": 14,
+                "hotelId": 1,
+                "roomTypeId": 2,
+                "number": "25",
+                "floor": null,
+                "bedType": "DOPPELBETT",
+                "maxOccupancy": 2,
+                "bedConfiguration": "1 Doppelbett",
+                "status": "CLEAN",
+                "notes": null,
+                "active": true,
+                "createdAt": "2026-11-21 15:16:25.000000"
+            },
+            {
+                "id": 15,
+                "hotelId": 1,
+                "roomTypeId": 3,
+                "number": "26",
+                "floor": null,
+                "bedType": "DREI_BETTEN",
+                "maxOccupancy": 3,
+                "bedConfiguration": "3 Betten",
+                "status": "CLEAN",
+                "notes": "Belegung bis 3 Personen.",
+                "active": true,
+                "createdAt": "2026-11-21 15:16:25.000000"
+            },
+            {
+                "id": 16,
+                "hotelId": 1,
+                "roomTypeId": 2,
+                "number": "27",
+                "floor": null,
+                "bedType": "ZWEI_EINZELBETTEN",
+                "maxOccupancy": 2,
+                "bedConfiguration": "2 Betten",
+                "status": "CLEAN",
+                "notes": null,
+                "active": true,
+                "createdAt": "2026-11-21 15:16:25.000000"
+            },
+            {
+                "id": 17,
+                "hotelId": 1,
+                "roomTypeId": 2,
+                "number": "28",
+                "floor": null,
+                "bedType": "ZWEI_EINZELBETTEN",
+                "maxOccupancy": 2,
+                "bedConfiguration": "2 Betten",
+                "status": "CLEAN",
+                "notes": null,
+                "active": true,
+                "createdAt": "2026-11-21 15:16:25.000000"
+            }
+        ],
+        "RoomTypeImage": [
+            {
+                "id": 2,
+                "roomTypeId": 2,
+                "url": "https:\/\/example.invalid\/zimmer-1.jpg",
+                "alt": "Testbild A",
+                "sortOrder": 1,
+                "isPrimary": true,
+                "fileName": null,
+                "contentType": null,
+                "sizeBytes": null,
+                "uploadedAt": null
+            },
+            {
+                "id": 1,
+                "roomTypeId": 2,
+                "url": "https:\/\/example.invalid\/zimmer-0.jpg",
+                "alt": "Testbild B",
+                "sortOrder": 2,
+                "isPrimary": false,
+                "fileName": null,
+                "contentType": null,
+                "sizeBytes": null,
+                "uploadedAt": null
+            },
+            {
+                "id": 3,
+                "roomTypeId": 2,
+                "url": "https:\/\/example.invalid\/zimmer-2.jpg",
+                "alt": null,
+                "sortOrder": 3,
+                "isPrimary": false,
+                "fileName": null,
+                "contentType": null,
+                "sizeBytes": null,
+                "uploadedAt": null
+            }
+        ],
+        "RoomTypeAmenity": [
+            {
+                "id": 1,
+                "roomTypeId": 1,
+                "amenityId": 1
+            },
+            {
+                "id": 2,
+                "roomTypeId": 2,
+                "amenityId": 1
+            },
+            {
+                "id": 3,
+                "roomTypeId": 3,
+                "amenityId": 1
+            },
+            {
+                "id": 4,
+                "roomTypeId": 1,
+                "amenityId": 2
+            },
+            {
+                "id": 5,
+                "roomTypeId": 2,
+                "amenityId": 2
+            },
+            {
+                "id": 6,
+                "roomTypeId": 3,
+                "amenityId": 2
+            },
+            {
+                "id": 7,
+                "roomTypeId": 1,
+                "amenityId": 3
+            },
+            {
+                "id": 8,
+                "roomTypeId": 2,
+                "amenityId": 3
+            },
+            {
+                "id": 9,
+                "roomTypeId": 3,
+                "amenityId": 3
+            },
+            {
+                "id": 10,
+                "roomTypeId": 1,
+                "amenityId": 4
+            },
+            {
+                "id": 11,
+                "roomTypeId": 2,
+                "amenityId": 4
+            },
+            {
+                "id": 12,
+                "roomTypeId": 3,
+                "amenityId": 4
+            },
+            {
+                "id": 13,
+                "roomTypeId": 1,
+                "amenityId": 5
+            },
+            {
+                "id": 14,
+                "roomTypeId": 2,
+                "amenityId": 5
+            },
+            {
+                "id": 15,
+                "roomTypeId": 3,
+                "amenityId": 5
+            }
+        ],
+        "Amenity": [
+            {
+                "id": 1,
+                "hotelId": 1,
+                "code": "WLAN",
+                "name": "WLAN",
+                "icon": "wlan",
+                "sortOrder": 10
+            },
+            {
+                "id": 2,
+                "hotelId": 1,
+                "code": "SAT_TV",
+                "name": "SAT-TV",
+                "icon": "tv",
+                "sortOrder": 20
+            },
+            {
+                "id": 3,
+                "hotelId": 1,
+                "code": "KLIMA",
+                "name": "Klimaanlage",
+                "icon": "klima",
+                "sortOrder": 30
+            },
+            {
+                "id": 4,
+                "hotelId": 1,
+                "code": "BAD_WC",
+                "name": "Bad\/WC",
+                "icon": "bad",
+                "sortOrder": 40
+            },
+            {
+                "id": 5,
+                "hotelId": 1,
+                "code": "FOEHN",
+                "name": "Föhn",
+                "icon": "foehn",
+                "sortOrder": 50
+            },
+            {
+                "id": 6,
+                "hotelId": 1,
+                "code": "SAFE",
+                "name": "Zimmersafe",
+                "icon": "safe",
+                "sortOrder": 60
+            }
+        ],
+        "RatePlan": [
+            {
+                "id": 1,
+                "hotelId": 1,
+                "code": "STANDARD_OHNE_FRUEHSTUECK",
+                "name": "Standard ohne Fruehstueck",
+                "description": "Uebernachtung ohne Verpflegung.",
+                "mealPlan": "ROOM_ONLY",
+                "minStay": null,
+                "maxStay": null,
+                "advanceBookingDays": null,
+                "discountPercent": null,
+                "cardGuaranteeRequired": false,
+                "cancellationPolicyId": 1,
+                "channelCode": null,
+                "active": true,
+                "sortOrder": 10
+            },
+            {
+                "id": 2,
+                "hotelId": 1,
+                "code": "STANDARD_MIT_FRUEHSTUECK",
+                "name": "Standard mit Fruehstueck",
+                "description": "Uebernachtung inklusive Fruehstueck.",
+                "mealPlan": "BREAKFAST",
+                "minStay": null,
+                "maxStay": null,
+                "advanceBookingDays": null,
+                "discountPercent": null,
+                "cardGuaranteeRequired": false,
+                "cancellationPolicyId": 1,
+                "channelCode": null,
+                "active": true,
+                "sortOrder": 20
+            }
+        ],
+        "RatePrice": [
+            {
+                "id": 1,
+                "ratePlanId": 1,
+                "roomTypeId": 1,
+                "date": null,
+                "occupancy": 1,
+                "amount": "92.00"
+            },
+            {
+                "id": 2,
+                "ratePlanId": 1,
+                "roomTypeId": 2,
+                "date": null,
+                "occupancy": 2,
+                "amount": "139.00"
+            },
+            {
+                "id": 3,
+                "ratePlanId": 1,
+                "roomTypeId": 3,
+                "date": null,
+                "occupancy": 3,
+                "amount": "159.00"
+            },
+            {
+                "id": 4,
+                "ratePlanId": 1,
+                "roomTypeId": 3,
+                "date": null,
+                "occupancy": 4,
+                "amount": "189.00"
+            }
+        ],
+        "ServiceItem": [
+            {
+                "id": 1,
+                "hotelId": 1,
+                "code": "BREAKFAST",
+                "name": "Frühstück",
+                "description": "Pro Person und Nacht.",
+                "price": "15.00",
+                "unit": "PER_PERSON_NIGHT",
+                "vatRate": null,
+                "mandatory": false,
+                "active": true,
+                "sortOrder": 10
+            }
+        ],
+        "Promotion": [
+            {
+                "id": 1,
+                "hotelId": 1,
+                "code": "LONGSTAY_3",
+                "name": "Langzeitrabatt ab 3 Nächten",
+                "description": "Automatischer Rabatt ab einer Mindestanzahl an Nächten.",
+                "type": "BASIC",
+                "channel": "PUBLIC",
+                "discountPercent": "10.00",
+                "discountAmount": null,
+                "bookingFrom": null,
+                "bookingTo": null,
+                "stayFrom": null,
+                "stayTo": null,
+                "arrivalTo": null,
+                "departureFrom": null,
+                "minStayNights": 3,
+                "maxStayNights": null,
+                "earlyBookerDays": null,
+                "lastMinuteDays": null,
+                "requiresCode": false,
+                "active": true,
+                "createdAt": "2026-11-21 15:16:26.000000",
+                "updatedAt": null
+            },
+            {
+                "id": 2,
+                "hotelId": 1,
+                "code": "LONGSTAY_5",
+                "name": "Langzeitrabatt ab 5 Nächten",
+                "description": "Automatischer Rabatt ab einer Mindestanzahl an Nächten.",
+                "type": "BASIC",
+                "channel": "PUBLIC",
+                "discountPercent": "15.00",
+                "discountAmount": null,
+                "bookingFrom": null,
+                "bookingTo": null,
+                "stayFrom": null,
+                "stayTo": null,
+                "arrivalTo": null,
+                "departureFrom": null,
+                "minStayNights": 5,
+                "maxStayNights": null,
+                "earlyBookerDays": null,
+                "lastMinuteDays": null,
+                "requiresCode": false,
+                "active": true,
+                "createdAt": "2026-11-21 15:16:26.000000",
+                "updatedAt": null
+            },
+            {
+                "id": 3,
+                "hotelId": 1,
+                "code": "LONGSTAY_7",
+                "name": "Langzeitrabatt ab 7 Nächten",
+                "description": "Automatischer Rabatt ab einer Mindestanzahl an Nächten.",
+                "type": "BASIC",
+                "channel": "PUBLIC",
+                "discountPercent": "20.00",
+                "discountAmount": null,
+                "bookingFrom": null,
+                "bookingTo": null,
+                "stayFrom": null,
+                "stayTo": null,
+                "arrivalTo": null,
+                "departureFrom": null,
+                "minStayNights": 7,
+                "maxStayNights": null,
+                "earlyBookerDays": null,
+                "lastMinuteDays": null,
+                "requiresCode": false,
+                "active": true,
+                "createdAt": "2026-11-21 15:16:26.000000",
+                "updatedAt": null
+            }
+        ],
+        "Restaurant": [
+            {
+                "id": 1,
+                "name": "Alter Telegraf",
+                "slug": "alter-telegraf",
+                "createdAt": "2026-11-21 15:16:27.000000"
+            }
+        ],
+        "DailyMenu": [
+            {
+                "id": 1,
+                "weekday": 1,
+                "dish": "Testgericht Dienstag",
+                "description": "mit Beilage",
+                "price": "9,90",
+                "visible": true,
+                "restaurantId": 1,
+                "createdAt": "2026-11-21 15:16:27.000000"
+            },
+            {
+                "id": 2,
+                "weekday": 2,
+                "dish": "Testgericht Mittwoch",
+                "description": null,
+                "price": "10,50",
+                "visible": true,
+                "restaurantId": 1,
+                "createdAt": "2026-11-21 15:16:27.000000"
+            },
+            {
+                "id": 3,
+                "weekday": 5,
+                "dish": "Verborgenes Gericht",
+                "description": null,
+                "price": "1,00",
+                "visible": false,
+                "restaurantId": 1,
+                "createdAt": "2026-11-21 15:16:27.000000"
+            }
+        ],
+        "MenuItem": [
+            {
+                "id": 1,
+                "restaurantId": 1,
+                "menu": "SPEISEKARTE",
+                "name": "Testspeise A",
+                "description": "Beschreibung A",
+                "price": "12.50",
+                "active": true,
+                "sortOrder": 10,
+                "createdAt": "2026-11-21 15:16:27.000000",
+                "updatedAt": null
+            },
+            {
+                "id": 4,
+                "restaurantId": 1,
+                "menu": "GAESTEVERKAUF",
+                "name": "Testgericht zum Mitnehmen",
+                "description": "ganz",
+                "price": "14.90",
+                "active": true,
+                "sortOrder": 10,
+                "createdAt": "2026-11-21 15:16:27.000000",
+                "updatedAt": null
+            },
+            {
+                "id": 2,
+                "restaurantId": 1,
+                "menu": "SPEISEKARTE",
+                "name": "Testspeise B",
+                "description": null,
+                "price": "8.00",
+                "active": true,
+                "sortOrder": 20,
+                "createdAt": "2026-11-21 15:16:27.000000",
+                "updatedAt": null
+            },
+            {
+                "id": 3,
+                "restaurantId": 1,
+                "menu": "SPEISEKARTE",
+                "name": "Inaktive Speise",
+                "description": null,
+                "price": "1.00",
+                "active": false,
+                "sortOrder": 30,
+                "createdAt": "2026-11-21 15:16:27.000000",
+                "updatedAt": null
+            }
+        ],
+        "MenuCard": [
+            {
+                "id": 1,
+                "restaurantId": 1,
+                "slug": "gourmet",
+                "title": "Gourmet",
+                "sortOrder": 0,
+                "fileName": "gourmet-test.pdf",
+                "sizeBytes": 35,
+                "createdAt": "2026-11-21 15:16:27.000000",
+                "uploadedAt": null
+            },
+            {
+                "id": 2,
+                "restaurantId": 1,
+                "slug": "nachspeisen",
+                "title": "Nachspeisen",
+                "sortOrder": 0,
+                "fileName": null,
+                "sizeBytes": null,
+                "createdAt": "2026-11-21 15:16:27.000000",
+                "uploadedAt": null
+            }
+        ],
+        "CancellationPolicy": [
+            {
+                "id": 1,
+                "hotelId": 1,
+                "code": "STANDARD",
+                "name": "Standard-Stornierungsbedingungen",
+                "description": "Kostenlose Stornierung bis 3 Tage vor Anreise.",
+                "active": true,
+                "noShowFeePercent": "100.00",
+                "rules": [
+                    {
+                        "appliesFromDaysBefore": 3,
+                        "basis": "PERCENT_OF_TOTAL",
+                        "feePercent": "100.00",
+                        "feeAmount": null
+                    }
+                ]
+            }
+        ]
+    }
+}

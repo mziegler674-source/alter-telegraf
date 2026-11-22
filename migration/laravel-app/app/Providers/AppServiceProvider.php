@@ -19,7 +19,8 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        //
+        // Ein Zahlungszugang je Anfrage/Prozess; Tests ersetzen ihn per fake().
+        $this->app->singleton(\App\Services\Payment\PaymentGateway::class);
     }
 
     public function boot(): void

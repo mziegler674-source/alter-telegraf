@@ -237,7 +237,9 @@ class StaySearchService
     public static function imageSrc(RoomTypeImage $image): ?string
     {
         if ($image->size_bytes !== null) {
-            $version = $image->uploaded_at ? '?v='.rawurlencode($image->uploaded_at->format('Y-m-d\TH:i:s.u\Z')) : '';
+            // String(Temporal.Instant) wie in der Quelle: Nachkommastellen ohne Nullen am Ende.
+            $raw = $image->getRawOriginal('uploaded_at');
+            $version = $raw ? '?v='.rawurlencode((string) \App\Http\Admin\ApiRow::instant($raw)) : '';
 
             return "/hotel/zimmerbild/{$image->id}{$version}";
         }

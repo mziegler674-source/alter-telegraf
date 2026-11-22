@@ -44,6 +44,11 @@ class ConcurrentBookingTest extends TestCase
         if (isset($this->hotel)) {
             $this->assertNoOverbooking();
         }
+
+        // Die Prozesse schreiben ausserhalb jeder Testtransaktion (Buchungen,
+        // Versandprotokoll). Danach leeren, damit nachfolgende Tests mit
+        // RefreshDatabase nicht auf diese Zeilen treffen.
+        $this->truncateTablesForAllConnections();
         parent::tearDown();
     }
 

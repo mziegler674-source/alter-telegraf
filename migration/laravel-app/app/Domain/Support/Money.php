@@ -87,7 +87,7 @@ final class Money
     }
 
     /** Number.prototype.toFixed(2) fuer die (seltenen) Zahleneingaben. */
-    private static function toFixed2(float $value): string
+    public static function toFixed2(float $value): string
     {
         return self::roundDecimal(self::shortest($value), 2);
     }
