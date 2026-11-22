@@ -51,6 +51,11 @@ Das Skript setzt die Testdatenbank zurück, baut die Assets, startet `php artisa
 
 Bildschirmfotos: `storage/framework/testing/browser/screens/` (nicht in Git).
 
+Robustheit (seit 22.11.2026):
+- Jeder Vergleich wartet, bis die Seite initialisiert ist (React bzw. Alpine), und verlangt drei gleiche Snapshots.
+- Seitenladen 30 s, CDP-Aufrufe 60 s, danach gilt der Schritt als Fehlschlag.
+- `run.ps1` bricht ab, wenn Port 8123 belegt ist, und räumt die `php -S`-Prozesse auf.
+
 ## 3. Seitenvergleich neu erzeugen (nur bei Änderungen an A oder am Seeder)
 
 ```

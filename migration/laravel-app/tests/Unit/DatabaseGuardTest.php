@@ -68,7 +68,7 @@ class DatabaseGuardTest extends TestCase
     {
         $prod = [...self::SAFE, 'database' => 'telegraf_prod', 'host' => 'db.hoster.example'];
 
-        foreach (['migrate', 'migrate:fresh', 'db:wipe', 'db:seed', 'admin:create'] as $command) {
+        foreach (['migrate', 'migrate:fresh', 'db:wipe', 'db:seed', 'admin:create', 'datenuebernahme:import'] as $command) {
             foreach ([null, '', 'falscher_name'] as $release) {
                 try {
                     DatabaseGuard::assertSafe($prod, 'production', $command, $release);

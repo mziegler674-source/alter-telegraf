@@ -27,6 +27,20 @@ Wohin geschrieben wird, bestimmt allein die Datenbankverbindung von Laravel. Au�
 - Passwort-Hashes (`$2b$12$`) unverändert. Laravel nimmt sie an (Etappe 1).
 - Nicht übernommen werden die Prisma-Tabellen `prisma_contract.*`. Der Marker wird nur gelesen und angezeigt.
 
+## 2a. Voraussetzungen vor einer Übernahme echter Daten
+
+| # | Voraussetzung | Wer | Stand 22.11.2026 |
+|---|---|---|---|
+| V1 | Freigabe des Betreibers: welche Datenbank, Kopie oder Produktion. Empfohlen ist eine **Kopie**. | Betreiber | offen |
+| V2 | Zugang zur Quelle nur lesend. Ideal ist ein eigener PostgreSQL-Benutzer mit `SELECT`-Recht, kein Admin-Zugang. | Betreiber, Hoster der Quelle (Prisma Postgres) | offen |
+| V3 | Rechner, auf dem der Export läuft: Node.js, das Repository mit `node_modules`, verschlüsselte Ablage für `export.json` | Technik | vorhanden (Entwicklungsrechner) |
+| V4 | Contract-Marker der Quelle bekannt (`81680afa…` oder `9d59143b…`), wird beim Trockenlauf angezeigt | Technik | offen, ergibt sich aus V1/V2 |
+| V5 | Ziel: leere Test- bzw. Staging-Datenbank für den ersten Lauf, danach die Produktionsdatenbank mit `DB_PRODUCTION_RELEASE` | Hoster | offen (STAGING.md) |
+| V6 | Wartungsfenster: Buchungsstrecke und Reservierung von A während Export und Umschaltung abgeschaltet | Betreiber | offen |
+| V7 | Fachliche Stichprobe nach der Übernahme (Buchungen je Status, Gäste, Preise, Stornobedingungen) | Betreiber | offen |
+| V8 | Löschung von `export.json` nach der Übernahme, mit Nachweis | Technik | Ablauf beschrieben |
+| V9 | Datenschutz: Die Übernahme ist eine Verarbeitung echter Gastdaten. Prüfen, ob der Hoster einen Auftragsverarbeitungsvertrag braucht. | Betreiber | offen |
+
 ## 3. Ablauf mit echten Daten (erst nach Freigabe)
 
 1. **Freigaben einholen** (Betreiber):
@@ -48,7 +62,8 @@ Wohin geschrieben wird, bestimmt allein die Datenbankverbindung von Laravel. Au�
    - Buchungen, Gäste, Preise, Stornobedingungen.
    - Mindestens eine Buchung je Status prüfen.
 7. Übernahme in die **Produktions**-MySQL nur mit eigener, ausdrücklicher Freigabe. Ablauf wie 4 bis 6.
-   - `DatabaseGuard` verlangt in Produktion für schemaverändernde Befehle `DB_PRODUCTION_RELEASE=<Datenbankname>`.
+   - `DatabaseGuard` verlangt in Produktion für `migrate`, `db:seed`, `admin:create` **und `datenuebernahme:import`** (seit 22.11.2026, auch für den Trockenlauf) die Freigabe `DB_PRODUCTION_RELEASE=<Datenbankname>`.
+   - Der Abgleich `datenuebernahme:abgleich` ist nur lesend und bleibt ohne Freigabe möglich.
 8. `export.json` **löschen**. Die Datei enthält personenbezogene Daten (Gäste, Reservierungen) und Kartenreferenzen, aber keine Kartennummern. Sie gehört nicht ins Repository.
 
 ### Zeitpunkt

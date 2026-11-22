@@ -14,11 +14,11 @@ Stand: 22.11.2026 · Referenz: innerer Klon A @ `acb5aae` (= `origin/main`), Con
 
 „GETESTET“ heißt immer: automatischer Test, kein Browser-Durchgang.
 
-**Letzter vollständiger Testlauf (22.11.2026, nach Etappe 11, MySQL 8.4 im Docker-Container):**
+**Letzter vollständiger Testlauf (Abnahmelauf 22.11.2026, MySQL 8.4 im Docker-Container, Einzelheiten in [ABNAHMEBERICHT.md](ABNAHMEBERICHT.md)):**
 
-- `php artisan test`: **305 Tests, 37.897 Zusicherungen, alle bestanden.**
+- `php artisan test`: **305 Tests, 37.996 Zusicherungen, alle bestanden.**
   - Der Ganzzahl-Prozenttest prüft zusätzlich 5,3 Mio. Fälle ohne Einzel-Zusicherung.
-- `tests/Browser/run.ps1`: **alle Browservergleiche bestanden.**
+- `tests/Browser/run.ps1`: **alle Browservergleiche bestanden**, dreimal in Folge.
   - Reservierungs-Widget gleich
   - Buchungsstrecke 72/72
   - Verwaltung Restaurant 38/38
@@ -316,8 +316,10 @@ Anleitung, Anforderungen und Go-live-Checkliste: [HOSTING.md](HOSTING.md).
 
 | # | Thema | Stand |
 |---|---|---|
-| D8 | Datenschutzerklärung: Satz zum Cookie (Sitzungscookie ab dem ersten Absenden) | offen, Rechtstext wird nicht selbst geändert |
-| R1 | Reservierung an Feiertagen am Montag (Formular bietet an, Server lehnt ab) | offen, Geschäftsregel |
+| D8 | Datenschutzerklärung: Cookies ab dem ersten Absenden. Gemessen: **zwei** Cookies (`alter-telegraf-session`, `XSRF-TOKEN`, je 7 Tage), dazu IP-Adresse und Browserkennung in `sessions`. | zur Entscheidung, Optionen und Formulierungsvorschlag: [entscheidungen/D8_COOKIES.md](entscheidungen/D8_COOKIES.md). Rechtstext unverändert. |
+| R1 | Reservierung an Feiertagen am Montag. Vorläufige Vorgabe 22.11.: an Feiertagen ermöglichen, sofern geöffnet. | zur Entscheidung, betroffene Stellen und Auswirkungen: [entscheidungen/R1_FEIERTAGE.md](entscheidungen/R1_FEIERTAGE.md). Nichts geändert. |
+| – | Vertriebskanal (keine zusätzliche Integration, Vorgabe 22.11.) | Entscheidungsgrundlage: [entscheidungen/VERTRIEBSKANAL.md](entscheidungen/VERTRIEBSKANAL.md) |
+| – | Staging-Umgebung | Voraussetzungen und Lücken S1–S5: [STAGING.md](STAGING.md) |
 | – | Stripe-Testschlüssel für die Probe gegen das echte Testkonto | offen |
 | – | Prüfung des Produktionsmarkers, Datenkopie für Etappe 10 | offen |
 | – | Abnahme von Etappe 3 (nach dem Regressionstest) und Etappe 4 | offen |
@@ -328,3 +330,14 @@ Entschieden am 22.11.2026: L1 korrigieren · Stornovorschau (E1) bleibt wie A ·
 ## Optionale Erweiterungen aus B – nicht im Pflichtumfang
 
 Audit-Log, Preis-Schnappschuss, zentrale `quote.ts` aus B, Gästesuche/Dublettenerkennung, GuestPicker, PriceEditor: nur dokumentiert, nicht übernommen. Die Preisberechnung einschließlich Kurtaxe folgt ausschließlich A.
+
+## Abnahmeprüfung vom 22.11.2026
+
+Ergebnisse, Befunde F1–F5 und Listen für die Abnahme: [ABNAHMEBERICHT.md](ABNAHMEBERICHT.md).
+
+- **F1 behoben:** `datenuebernahme:import` verlangt in Produktion jetzt `DB_PRODUCTION_RELEASE` (`DatabaseGuard`, `DatabaseGuardTest`).
+- **Testwerkzeug (F6–F8):**
+  - Der Browservergleich wartet auf die Initialisierung der Seite und verlangt drei gleiche Snapshots. Ein Zeitrennen hatte 3 von 146 Prüfungen als Zwischenstand verglichen, die Anwendung war nicht betroffen.
+  - `run.ps1` räumt die `php -S`-Prozesse auf und sperrt parallele Läufe.
+  - CDP-Aufrufe haben ein Zeitlimit.
+  - Danach drei Läufe in Folge vollständig grün.

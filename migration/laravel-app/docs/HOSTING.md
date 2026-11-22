@@ -16,7 +16,10 @@ Deployment, DNS-Umstellung, Go-live und die Übernahme echter Daten sind jeweils
 | Cron | ein Eintrag pro Minute (siehe 4) | manuell |
 | Node.js | **nicht** nötig. Die Assets werden lokal gebaut und mitgeliefert. | – |
 | Hintergrundprozesse | keine. Es gibt keine Queue-Jobs, nur den Scheduler. | – |
-| E-Mail | SMTP-Postfach mit STARTTLS (587) oder SMTPS (465) | `betrieb:pruefen` |
+| E-Mail | SMTP-Postfach mit STARTTLS (587) oder SMTPS (465). Für die Absenderdomain SPF, DKIM und DMARC einrichten, sonst landen Bestätigungen im Spam. | `betrieb:pruefen` (nur SMTP) |
+| Upload-Grenzen | `upload_max_filesize ≥ 8M`, `post_max_size ≥ 10M` (Bilder bis 6 MB, PDFs bis 4 MB). Viele Hoster stehen standardmäßig auf 2M. | **manuell**, noch nicht in `betrieb:pruefen` (siehe STAGING.md, S5) |
+| SSH | **erforderlich** für `artisan` (Migration, Schlüssel, Konten, Cache, Betriebsprüfung). Ohne SSH ist die Anwendung nicht sicher einzurichten. | manuell |
+| OPcache | empfohlen (Leistung) | manuell |
 
 ## 2. Paket bauen (lokal, ohne Veröffentlichung)
 
@@ -98,6 +101,19 @@ powershell -File scripts/build-release.ps1 -Ref <commit> -Out C:\Pfad
 4. Anmeldung `/login`, Verwaltung `/admin`, `/admin/hotel/kanaele` (Zustand ehrlich: „Noch nicht eingerichtet“).
 5. Verfügbarkeitssuche in `/hotel/buchen` **ohne Absenden**.
 6. Testmail: Reservierung oder Buchung nur nach Absprache mit dem Betrieb. Echte Gäste dürfen keine Testmails bekommen.
+
+## 7a. Ergebnis der Abnahmeprüfung (22.11.2026): Eignung für Managed-PHP-Hosting
+
+Die Anleitung passt für einen Managed-PHP-Hoster mit **SSH, Cron, frei wählbarem Document-Root, PHP 8.3+ und MySQL 8**. Offen bzw. beim Hoster zu klären:
+
+| Punkt | Hinweis |
+|---|---|
+| Document-Root lässt sich nicht auf `public/` setzen | Nicht abgedeckt. Die Anwendung darf **nicht** so liegen, dass `.env`, `storage/` oder `vendor/` per Web erreichbar sind. Dann einen anderen Tarif bzw. Hoster wählen, statt mit Umleitungen zu arbeiten. |
+| Webserver nginx statt Apache | `public/.htaccess` wirkt nur unter Apache. Unter nginx braucht es die Standard-Laravel-Konfiguration (`try_files $uri $uri/ /index.php?$query_string;`) vom Hoster. |
+| Cron nur stündlich oder seltener | Ausreichend, wenn ein Lauf zur vollen Stunde um 04:00 UTC fällt (Kanal-Lauf). Bei Cron alle 15 Minuten ebenfalls. Seltener als stündlich: `GET /api/cron/channel` mit `CRON_SECRET` von außen. |
+| MariaDB statt MySQL | **Nicht geprüft.** Kollation, CHECK-Constraints und JSON verhalten sich anders. Vor einem Einsatz wäre ein vollständiger Testlauf gegen MariaDB nötig. Bevorzugt: Hoster mit MySQL 8. |
+| `max_allowed_packet` < 8 MB | Beim Hoster anheben lassen. `betrieb:pruefen` meldet es als FEHLER. |
+| Upload-Grenzen | siehe Abschnitt 1, beim Hoster einstellen |
 
 ## 8. Go-live-Checkliste (jede Zeile braucht eine Entscheidung oder Freigabe)
 

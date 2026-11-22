@@ -18,6 +18,12 @@ if (-not $php) { $php = "$env:LOCALAPPDATA\Microsoft\WinGet\Packages\PHP.PHP.NTS
 $env:PHP_BIN = $php
 $env:BASE_URL = 'http://127.0.0.1:8123'
 
+# Nie zwei Laeufe gleichzeitig: beide wuerden dieselbe Testdatenbank
+# zuruecksetzen (vorgekommen am 22.11.2026). Belegter Port = laufender Test.
+if (Get-NetTCPConnection -LocalPort 8123 -State Listen -ErrorAction SilentlyContinue) {
+    throw 'Port 8123 ist belegt - laeuft bereits ein Browsertest? Abbruch, die Testdatenbank wird nicht angefasst.'
+}
+
 & $php tests/Browser/fixture.php reset
 if ($LASTEXITCODE -ne 0) { throw 'Testdatenbank nicht erreichbar oder nicht die Testdatenbank.' }
 
@@ -38,4 +44,6 @@ try {
     Write-Host "`nAlle Browsertests bestanden."
 } finally {
     Stop-Process -Id $server.Id -Force -ErrorAction SilentlyContinue
+    # artisan serve startet eigene "php -S"-Prozesse; die bleiben sonst auf Port 8123 liegen.
+    Get-CimInstance Win32_Process -Filter "Name='php.exe'" | Where-Object { $_.CommandLine -match '127\.0\.0\.1:8123' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 }

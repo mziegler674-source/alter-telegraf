@@ -24,7 +24,7 @@ Letzte Aktualisierung: **22.11.2026**
   - `powershell -File tests/Migration/run-e2e.ps1` (Datenübernahme mit PostgreSQL-17-Wegwerfcontainer)
   - `powershell -File tests/Migration/backup-restore.ps1` (Sicherung und Wiederherstellung)
   - Einzelner Browserbereich: `ONLY=<Bereich>` setzen, `php artisan serve --port=8123` starten, dann `node tests/Browser/admin-hotel.mjs`. `DEBUG_HARNESS=1` gibt ein Ablaufprotokoll aus.
-- **Nie** zwei dieser Läufe gleichzeitig starten. Alle setzen dieselbe Testdatenbank zurück.
+- **Nie** zwei dieser Läufe gleichzeitig starten. Alle setzen dieselbe Testdatenbank zurück. `run.ps1` bricht seit 22.11. selbst ab, wenn Port 8123 belegt ist. Wird ein Hintergrundlauf abgebrochen, auch die aufrufende Schleife beenden.
 - Laravel Boost: Die `CLAUDE.md`/`AGENTS.md` im App-Ordner sind automatisch erzeugte Bootstrap-Dateien. Sie werden nicht eingecheckt, Boost wird nicht installiert.
 
 ## Stand
@@ -84,7 +84,27 @@ Letzte Aktualisierung: **22.11.2026**
 
 ## Aktueller Arbeitsschritt
 
-**Abgeschlossen.** Etappe 11 ist committet (`b7b2bad`).
+**Abnahme- und Go-live-Vorbereitung (Auftrag 22.11.2026, nachmittags).** Keine produktiven Aktionen.
+
+Erledigt:
+- Technischer Abnahmebericht: [ABNAHMEBERICHT.md](ABNAHMEBERICHT.md).
+- Ausarbeitungen zur Entscheidung: `docs/entscheidungen/D8_COOKIES.md`, `R1_FEIERTAGE.md`, `VERTRIEBSKANAL.md` sowie `docs/STAGING.md`.
+- `DATENUEBERNAHME.md` um die Voraussetzungen V1–V9 ergänzt, `HOSTING.md` um die Prüfung auf Managed-PHP-Eignung (Abschnitt 7a).
+- Befund F1 behoben: `datenuebernahme:import` in den Sperrbefehlen von `DatabaseGuard`.
+- Testwerkzeug F6–F8 behoben:
+  - Zeitrennen im Harness.
+  - `run.ps1` ließ `php -S` auf Port 8123 liegen. Jetzt sperrt es parallele Läufe.
+  - CDP-Zeitlimits.
+  - Abnahmelauf: PHPUnit 305/305, Browser dreimal in Folge grün, E2E und Sicherung bestanden.
+- Reproduzierbarkeit des Pakets geprüft: zwei Builds, 8.139 Dateien, 0 Abweichungen.
+
+Nicht geändert (Vorgabe): Rechtstext (D8), Reservierungsregel (R1), Kanal, Staging-Lücken S1–S5.
+
+Nächster Schritt: siehe ABNAHMEBERICHT.md, Abschnitt 3. Er braucht E3/E4 und Z1/Z2 vom Betreiber.
+
+### Vorheriger Stand
+
+Etappe 11 ist committet (`b7b2bad`).
 
 Probelauf `scripts/build-release.ps1` gegen `b7b2bad`:
 - Paket 15,1 MB, SHA-256 stimmt.

@@ -77,7 +77,17 @@ async function connect(url) {
         send(method, params = {}, sessionId) {
             const msgId = ++id;
             ws.send(JSON.stringify({ id: msgId, method, params, sessionId }));
-            return new Promise((resolve, reject) => pending.set(msgId, { resolve, reject }));
+            // Nie endlos auf Chrome warten: ein haengender Browser ist ein Fehlschlag (22.11.2026).
+            return new Promise((resolve, reject) => {
+                const timer = setTimeout(() => {
+                    pending.delete(msgId);
+                    reject(new Error(`Zeitueberschreitung: Chrome antwortet nicht auf ${method}`));
+                }, 60000);
+                pending.set(msgId, {
+                    resolve: (v) => { clearTimeout(timer); resolve(v); },
+                    reject: (e) => { clearTimeout(timer); reject(e); },
+                });
+            });
         },
         on(listener) { listeners.add(listener); },
     };

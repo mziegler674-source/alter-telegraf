@@ -33,7 +33,9 @@ final class DatabaseGuard
     public const DESTRUCTIVE_COMMANDS = [
         'migrate', 'migrate:fresh', 'migrate:refresh', 'migrate:reset',
         'migrate:rollback', 'migrate:install', 'db:wipe', 'db:seed',
-        'schema:dump', 'admin:create', 'telegraf:import-legacy',
+        // datenuebernahme:import: auch der Trockenlauf, damit eine Uebernahme
+        // in die Produktion nie ohne ausdrueckliche Freigabe beginnt.
+        'schema:dump', 'admin:create', 'datenuebernahme:import',
     ];
 
     /**

@@ -122,12 +122,16 @@ export async function harness(pages) {
 
     // Erst festhalten, wenn sich die Seite nicht mehr aendert.
     async function stableSnap() {
+        // Dreimal hintereinander gleich (ca. 0,6 s Ruhe): Ladezustaende ohne
+        // Ladetext (leere Liste vor der Antwort) werden so nicht festgehalten.
         let last = null;
-        for (let i = 0; i < 30; i++) {
+        let same = 0;
+        for (let i = 0; i < 40; i++) {
             const now = await page.eval(`JSON.stringify(window.__snap(document.querySelector('main')))`);
-            if (now === last) return JSON.parse(now);
+            same = now === last ? same + 1 : 0;
+            if (same >= 2) return JSON.parse(now);
             last = now;
-            await sleep(250);
+            await sleep(300);
         }
         return JSON.parse(last);
     }
@@ -137,6 +141,17 @@ export async function harness(pages) {
         await page.goto(url);
         dbg('geladen');
         await page.eval(SNAP + HELPERS);
+        // Erst vergleichen, wenn die Seite initialisiert ist: Vorher steht weder
+        // "Wird geladen" im Text noch zaehlt __pending die ersten Anfragen (sie
+        // starten vor dem Einspielen von snapshot.js). Ohne diese Wartezeit
+        // konnte unter Last ein Zwischenstand verglichen werden (22.11.2026).
+        await page.waitFor(`(() => {
+            const root = document.getElementById('root');
+            if (root) return root.children.length > 0;
+            const components = [...document.querySelectorAll('[x-data]')];
+            return Boolean(window.Alpine) && components.length > 0 && components.every((el) => el._x_dataStack);
+        })()`, 15000);
+        await sleep(300);
         await idle();
         const out = [['geladen', await stableSnap()]];
         for (const [label, js] of steps) {
