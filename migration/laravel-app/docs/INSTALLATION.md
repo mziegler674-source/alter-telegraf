@@ -50,6 +50,13 @@ extension=zip
 
 `bcmath`, `ctype`, `tokenizer` und `xml` sind bereits eingebaut. Prüfen mit `php -m`.
 
+Außerdem die Upload-Grenzen anheben (Standard 2M), sonst lassen sich Zimmerbilder über 2 MB nicht hochladen:
+
+```
+upload_max_filesize = 8M
+post_max_size = 10M
+```
+
 ### Composer
 
 Den offiziellen Installer von <https://getcomposer.org/download/> ausführen (`Composer-Setup.exe`). Er findet das PHP aus dem PATH. Danach das Terminal neu öffnen:
@@ -83,14 +90,18 @@ Das Skript erledigt:
 1. Es prüft PHP-Version, Erweiterungen, Composer und Docker und bricht mit einem Hinweis ab, falls etwas fehlt.
 2. Es führt `composer install` aus.
 3. Es legt `.env` und `.env.testing` aus den Vorlagen an, aber **nur, wenn sie fehlen**.
-4. Es startet den MySQL-Container `alter-telegraf-test-mysql` auf `127.0.0.1:3307`. Die Zugangsdaten werden zufällig erzeugt, in `docker/testdb/.env` gespeichert und in `.env` und `.env.testing` eingetragen.
+4. Es startet den lokalen MySQL-Container `alter-telegraf-test-mysql` auf `127.0.0.1:3307` und legt dort zwei Datenbanken an (siehe docs/DATENHALTUNG.md):
+   - `alter_telegraf_local`: Ihre **persönliche, dauerhafte** Datenbank (`.env`). Sie wird nie zurückgesetzt.
+   - `alter_telegraf_test_mysql`: nur für Tests (`.env.testing`, `.env.browsertest`), wird bei jedem Testlauf geleert.
+
+   Die Zugangsdaten werden zufällig erzeugt und in `docker/testdb/.env` gespeichert.
 5. Es erzeugt `APP_KEY`, aber nur, wenn er leer ist.
-6. Es führt Migrationen und Seeder aus. Dabei entsteht kein Konto.
+6. Es bringt das Schema Ihrer persönlichen Datenbank auf den neuesten Stand, ausschließlich über `php artisan betrieb:migrieren`. Ist die Datenbank nicht leer, sichert es vorher und prüft die Sicherung. Danach ergänzt es fehlende Grunddaten. Es löscht nichts, und es entsteht kein Konto.
 7. Es baut die Assets, sofern Node.js vorhanden ist.
 
 ## 3. Admin-Konto für diesen PC
 
-Das Konto liegt in der Datenbank und ist **nicht an einen PC gebunden**. Jeder PC hat jedoch seine **eigene lokale Testdatenbank**. Deshalb legt man auf jedem Entwicklungs-PC einmalig ein eigenes Testkonto an:
+Das Konto liegt in Ihrer persönlichen Datenbank `alter_telegraf_local` und bleibt dort dauerhaft erhalten, auch über Updates und Testläufe hinweg. Jeder PC hat seine eigene lokale Datenbank. Deshalb legt man auf jedem Entwicklungs-PC einmalig ein Konto an:
 
 ```powershell
 php artisan admin:create --email=ihre@adresse.at
@@ -120,7 +131,9 @@ Danach <http://localhost:8000/login> öffnen.
 php artisan test
 ```
 
-Die Tests laufen ausschließlich gegen `alter_telegraf_test_mysql` und prüfen vor jedem Test, mit welcher Datenbank sie tatsächlich verbunden sind. **Die Tests leeren die Datenbank.** Danach also `php artisan db:seed` und `php artisan admin:create` erneut ausführen.
+Die Tests laufen ausschließlich gegen `alter_telegraf_test_mysql` und prüfen vor jedem Test, mit welcher Datenbank sie tatsächlich verbunden sind. Sie leeren **nur** diese Testdatenbank. Ihre persönliche Datenbank und Ihr Konto bleiben unberührt.
+
+Browsertests und Proben laufen mit `APP_ENV=browsertest` (`.env.browsertest`, ebenfalls nur die Testdatenbank).
 
 ### Vergleich mit der Next.js-Anwendung (nur bei Bedarf)
 
@@ -138,7 +151,9 @@ Der Generator bricht ab, wenn `lib/` nicht exakt dem Referenzcommit `acb5aae` en
 
 | Meldung | Ursache und Lösung |
 |---|---|
-| `[DatabaseGuard] APP_ENV=local darf nur die Testdatenbank …` | `.env` zeigt auf eine andere Datenbank. `scripts\testdb-up.ps1` erneut ausführen, es setzt die DB-Zeilen. |
+| `[DatabaseGuard] APP_ENV=local darf nur …` | `.env` zeigt auf eine unbekannte Datenbank. `scripts\testdb-up.ps1` erneut ausführen, es setzt die DB-Zeilen. |
+| `[DatabaseGuard] Direktes 'migrate' … nicht zulaessig` | gewollt. `php artisan betrieb:migrieren` verwenden. |
+| `[DatabaseGuard] 'migrate:fresh' … NIE zulaessig` | gewollt. Ihre persönliche Datenbank wird nie zurückgesetzt. Zurücksetzen geht nur bei der Testdatenbank (siehe unten). |
 | `could not find driver` | `extension=pdo_mysql` fehlt in der `php.ini`. |
 | `SQLSTATE[HY000] [2002]` | Docker Desktop läuft nicht oder der Container ist gestoppt. `scripts\testdb-up.ps1` ausführen. |
 | `php -v` zeigt 8.2 | XAMPP steht im PATH vorn, siehe Abschnitt 1. |
@@ -148,11 +163,9 @@ Der Generator bricht ab, wenn `lib/` nicht exakt dem Referenzcommit `acb5aae` en
 ## Testdatenbank zurücksetzen
 
 ```powershell
-php artisan migrate:fresh --seed
+php artisan migrate:fresh --seed --env=browsertest
 ```
 
-Das ist nur gegen `alter_telegraf_test_mysql` möglich, der Schutz verhindert alles andere. Den Container samt Daten vollständig entfernen (danach `testdb-up.ps1` erneut ausführen):
+Das ist nur gegen `alter_telegraf_test_mysql` möglich, der Schutz verhindert es bei jeder anderen Datenbank.
 
-```powershell
-docker compose -f docker/testdb/compose.yaml --env-file docker/testdb/.env down -v
-```
+> **Achtung:** `docker compose … down -v` löscht das Volume des Containers und damit **auch Ihre persönliche Datenbank** `alter_telegraf_local`. Diesen Befehl nur nach einer Sicherung verwenden (`php artisan betrieb:sichern`, die Datei liegt außerhalb des Containers unter `storage/app/private/sicherungen`).

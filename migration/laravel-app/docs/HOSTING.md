@@ -14,6 +14,7 @@ Deployment, DNS-Umstellung, Go-live und die Übernahme echter Daten sind jeweils
 | | MariaDB ist **nicht** geprüft. Dort gäbe es `utf8mb4_bin` statt `…_0900_as_cs`, was eigene Tests verlangt. | – |
 | Webserver | Document-Root = `public/`, HTTPS mit gültigem Zertifikat, Weiterleitung http → https | manuell |
 | Cron | ein Eintrag pro Minute (siehe 4) | manuell |
+| Zweite Datenbank für Sicherungsproben | eine leere Datenbank `<name>_restore_check` mit demselben Benutzer (für `betrieb:sicherung-pruefen`) | `betrieb:pruefen` |
 | Node.js | **nicht** nötig. Die Assets werden lokal gebaut und mitgeliefert. | – |
 | Hintergrundprozesse | keine. Es gibt keine Queue-Jobs, nur den Scheduler. | – |
 | E-Mail | SMTP-Postfach mit STARTTLS (587) oder SMTPS (465). Für die Absenderdomain SPF, DKIM und DMARC einrichten, sonst landen Bestätigungen im Spam. | `betrieb:pruefen` (nur SMTP) |
@@ -40,8 +41,9 @@ powershell -File scripts/build-release.ps1 -Ref <commit> -Out C:\Pfad
 2. `.env` aus `.env.production.example` anlegen (Rechte 600) und ausfüllen. Die Werte stehen nie im Repository.
 3. Schreibrechte für `storage/` und `bootstrap/cache/`.
 4. `php artisan key:generate`. Nur einmal, ein Wechsel beendet alle Sitzungen.
-5. Schema anlegen: in `.env` `DB_PRODUCTION_RELEASE=<Datenbankname>` setzen, `php artisan migrate --force`, die Zeile wieder entfernen.
-   - `DatabaseGuard` verweigert schemaverändernde Befehle in Produktion ohne diese Freigabe.
+5. Schema anlegen in der **leeren** Datenbank: `DB_PRODUCTION_RELEASE=<Datenbankname> php artisan betrieb:migrieren`.
+   - Eine leere Datenbank braucht keine Sicherung.
+   - Ein direktes `migrate` sowie jedes `migrate:fresh`/`db:wipe` verweigert `DatabaseGuard` (docs/DATENHALTUNG.md).
 6. Daten übernehmen: nach `DATENUEBERNAHME.md` (eigene Freigabe).
    - Ohne Übernahme pflegt der Betrieb Stammdaten, Zimmer, Preise und Stornobedingungen in der Verwaltung.
    - Der `HotelSeeder` ist ein Testwerkzeug für die Testdatenbank. Seine Preise und Regeln sind für die Produktion nicht freigegeben.
@@ -50,13 +52,22 @@ powershell -File scripts/build-release.ps1 -Ref <commit> -Out C:\Pfad
 9. `php artisan betrieb:pruefen`: Es darf **kein FEHLER** bleiben, jede WARNUNG wird bewusst entschieden.
 10. Cron einrichten (4), Webhooks eintragen (5), Rauchtest (7).
 
-### Aktualisierung (spätere Versionen)
+### Aktualisierung (spätere Versionen) – die Datenbank bleibt bestehen
+
+Verbindlich nach docs/DATENHALTUNG.md. Ein Update ersetzt nur Programmdateien. Die Datenbank wird nie neu aufgebaut.
 
 1. `php artisan down`
-2. Neues Paket entpacken, `.env` und `storage/` behalten.
-3. Bei neuen Migrationen: Freigabe wie in 3.5.
-4. `php artisan optimize`
-5. `php artisan up`
+2. Neues Paket entpacken. **`.env` und `storage/` bleiben** (dort liegen Konfiguration, Sicherungen, Protokolle).
+3. `php artisan optimize:clear`
+4. `php artisan betrieb:migrieren --nur-pruefen`
+   - „Keine offenen Migrationen“: weiter mit 7. Die Datenbank wird nicht angefasst.
+   - Eine nicht additive Migration blockiert. Dann **abbrechen**: Sie muss erst geprüft und eingetragen werden.
+5. `php artisan betrieb:sichern` und `php artisan betrieb:sicherung-pruefen`: Sicherung mit Wiederherstellungsprobe in `BACKUP_VERIFY_DATABASE`.
+6. `DB_PRODUCTION_RELEASE=<Datenbankname> php artisan betrieb:migrieren`. Der Befehl prüft erneut Migrationen und Sicherung und meldet jeden Zeilenverlust.
+7. `php artisan optimize`
+8. `php artisan up`
+
+Bei einem Fehler in Schritt 6 bleibt die Seite im Wartungsmodus. Die geprüfte Sicherung aus Schritt 5 liegt bereit.
 
 ## 4. Cron
 

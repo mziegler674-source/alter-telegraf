@@ -24,6 +24,13 @@ return [
     // Freigabe fuer schemaveraendernde Befehle in Produktion (exakter DB-Name).
     'production_release' => env('DB_PRODUCTION_RELEASE'),
 
+    // Probedatenbank fuer die Wiederherstellung einer Sicherung (betrieb:sicherung-pruefen).
+    // Muss auf _restore_check enden; wird nach jeder Probe wieder geleert.
+    'backup_verify_database' => env('BACKUP_VERIFY_DATABASE'),
+
+    // Ablage der Sicherungen (betrieb:sichern). Ausserhalb von public/, nie in Git.
+    'backup_directory' => env('BACKUP_DIRECTORY'),
+
     'connections' => [
 
         'mysql' => [

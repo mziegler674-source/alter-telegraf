@@ -8,6 +8,10 @@
 $ErrorActionPreference = 'Stop'
 $app = Resolve-Path (Join-Path $PSScriptRoot '..\..')
 Set-Location $app
+# Ausschliesslich die ruecksetzbare Testdatenbank (.env.browsertest), nie die
+# persoenliche Datenbank aus .env (docs/DATENHALTUNG.md).
+$env:APP_ENV = 'browsertest'
+if (-not (Test-Path (Join-Path $app '.env.browsertest'))) { throw '.env.browsertest fehlt - zuerst scripts/testdb-up.ps1 ausfuehren.' }
 $php = (Get-Command php -ErrorAction SilentlyContinue).Source
 if (-not $php) { $php = "$env:LOCALAPPDATA\Microsoft\WinGet\Packages\PHP.PHP.NTS.8.4_Microsoft.Winget.Source_8wekyb3d8bbwe\php.exe" }
 $container = 'alter-telegraf-test-mysql'

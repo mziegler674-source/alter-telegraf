@@ -12,6 +12,10 @@
 $ErrorActionPreference = 'Stop'
 $app = Resolve-Path (Join-Path $PSScriptRoot '..\..')
 Set-Location $app
+# Ausschliesslich die ruecksetzbare Testdatenbank (.env.browsertest), nie die
+# persoenliche Datenbank aus .env (docs/DATENHALTUNG.md).
+$env:APP_ENV = 'browsertest'
+if (-not (Test-Path (Join-Path $app '.env.browsertest'))) { throw '.env.browsertest fehlt - zuerst scripts/testdb-up.ps1 ausfuehren.' }
 $php = (Get-Command php -ErrorAction SilentlyContinue).Source
 if (-not $php) { $php = "$env:LOCALAPPDATA\Microsoft\WinGet\Packages\PHP.PHP.NTS.8.4_Microsoft.Winget.Source_8wekyb3d8bbwe\php.exe" }
 $work = Join-Path $app 'storage\framework\testing\migration'
@@ -58,6 +62,17 @@ try {
     & $php artisan datenuebernahme:import $exportFile --ausfuehren; Check ($LASTEXITCODE -eq 0) 'Uebernommen, Anzahlen/Summen/Beziehungen abgeglichen'
     & $php artisan datenuebernahme:abgleich $exportFile; Check ($LASTEXITCODE -eq 0) 'Zeilen- und feldgenauer Abgleich mit dem PostgreSQL-Export'
     & $php artisan datenuebernahme:abgleich $seedFile; Check ($LASTEXITCODE -eq 0) 'Gesamte Kette verlustfrei: MySQL-Bestand = Ergebnis nach PostgreSQL und zurueck'
+
+    Step 'Vollstaendigkeit: unbekannte Tabelle in der Quelle bricht den Export ab'
+    docker exec $container psql -U postgres -c 'CREATE TABLE hotel.zusatz_probe (id int)' | Out-Null
+    $env:EXPORT_DATABASE_URL = $env:PG_TEST_URL
+    # Der Abbruch ist hier erwartet: stderr darf das Skript nicht beenden.
+    $ErrorActionPreference = 'Continue'
+    $msg = node scripts/datenuebernahme/export-postgres.mjs --bestaetigt-nur-lesend --out (Join-Path $work 'nicht-erwartet.json') 2>&1 | Out-String
+    $rc = $LASTEXITCODE
+    $ErrorActionPreference = 'Stop'
+    Remove-Item Env:EXPORT_DATABASE_URL
+    Check ($rc -ne 0 -and $msg -match 'Unbekannt: hotel.zusatz_probe' -and -not (Test-Path (Join-Path $work 'nicht-erwartet.json'))) 'Export verweigert, keine Datei geschrieben'
 
     Write-Host "`nDatenuebernahme Ende-zu-Ende: bestanden."
 } finally {

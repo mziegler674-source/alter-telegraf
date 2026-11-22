@@ -56,12 +56,15 @@ Wohin geschrieben wird, bestimmt allein die Datenbankverbindung von Laravel. Au�
 3. **Marker prüfen.** Der Import zeigt `core_hash` an.
    - `81680afa…`: Stand wie die Referenz A.
    - `9d59143b…`: Die Spalten `card_brand`/`card_last4` fehlen in der Quelle und bleiben NULL.
-4. **Trockenlauf** gegen eine leere Test-Datenbank: `php artisan migrate:fresh`, dann `php artisan datenuebernahme:import export.json`. Jedes gemeldete Problem klären. Es wird nichts geändert oder gekürzt.
+4. **Trockenlauf** gegen die leere Testdatenbank: `php artisan migrate:fresh --env=browsertest` (nur die Testdatenbank ist rücksetzbar), dann `php artisan datenuebernahme:import export.json --env=browsertest`. Jedes gemeldete Problem klären. Es wird nichts geändert oder gekürzt.
 5. **Übernahme** in die Testdatenbank: `--ausfuehren`, danach `datenuebernahme:abgleich export.json`.
 6. Fachliche Stichprobe durch den Betrieb in der Laravel-Verwaltung:
    - Buchungen, Gäste, Preise, Stornobedingungen.
    - Mindestens eine Buchung je Status prüfen.
-7. Übernahme in die **Produktions**-MySQL nur mit eigener, ausdrücklicher Freigabe. Ablauf wie 4 bis 6.
+7. Übernahme in die **Produktions**-MySQL nur mit eigener, ausdrücklicher Freigabe. Die Produktionsdatenbank ist dauerhaft und wird nie zurückgesetzt (docs/DATENHALTUNG.md):
+   - Sie ist leer, das Schema wird mit `betrieb:migrieren` angelegt.
+   - Der Importer schreibt nur in leere Tabellen.
+   - Danach folgen der Abgleich und eine Sicherung mit Wiederherstellungsprobe (`betrieb:sichern`, `betrieb:sicherung-pruefen`).
    - `DatabaseGuard` verlangt in Produktion für `migrate`, `db:seed`, `admin:create` **und `datenuebernahme:import`** (seit 22.11.2026, auch für den Trockenlauf) die Freigabe `DB_PRODUCTION_RELEASE=<Datenbankname>`.
    - Der Abgleich `datenuebernahme:abgleich` ist nur lesend und bleibt ohne Freigabe möglich.
 8. `export.json` **löschen**. Die Datei enthält personenbezogene Daten (Gäste, Reservierungen) und Kartenreferenzen, aber keine Kartennummern. Sie gehört nicht ins Repository.

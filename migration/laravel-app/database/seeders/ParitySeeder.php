@@ -22,6 +22,13 @@ class ParitySeeder extends Seeder
 {
     public function run(): void
     {
+        // Kuenstliche Inhalte nur in der ruecksetzbaren Testdatenbank - nie in
+        // der persoenlichen, Staging- oder Produktionsdatenbank.
+        $database = (string) \Illuminate\Support\Facades\DB::connection()->getDatabaseName();
+        if (! \App\Support\DatabaseGuard::isResettable($database)) {
+            throw new \RuntimeException("ParitySeeder laeuft nur gegen ".\App\Support\DatabaseGuard::TEST_DATABASE.", nicht gegen '{$database}'.");
+        }
+
         $this->call(HotelSeeder::class);
 
         $texts = [

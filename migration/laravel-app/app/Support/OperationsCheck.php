@@ -12,7 +12,7 @@ use Throwable;
  * gesetzt ist und ob es zulaessig aussieht. FEHLER verhindert den Go-live,
  * WARNUNG verlangt eine bewusste Entscheidung.
  */
-final class OperationsCheck
+class OperationsCheck
 {
     public const OK = 'OK';
 
@@ -35,6 +35,7 @@ final class OperationsCheck
         $this->mail();
         $this->payment();
         $this->channelAndCron();
+        $this->backup();
         $this->files();
 
         return $this->results;
@@ -52,7 +53,7 @@ final class OperationsCheck
 
     private function application(): void
     {
-        $this->check(app()->isProduction(), 'Anwendung', 'APP_ENV=production', 'APP_ENV ist nicht "production".');
+        $this->check(app()->environment(['production', 'staging']), 'Anwendung', 'APP_ENV='.app()->environment(), 'APP_ENV ist nicht "production" bzw. "staging".');
         $this->check(! config('app.debug'), 'Anwendung', 'APP_DEBUG aus', 'APP_DEBUG ist eingeschaltet - Fehlerseiten zeigen dann Interna.');
         $this->check(filled(config('app.key')), 'Anwendung', 'APP_KEY gesetzt', 'APP_KEY fehlt (php artisan key:generate). Ein Wechsel beendet alle Sitzungen.');
         $url = (string) config('app.url');
@@ -70,6 +71,13 @@ final class OperationsCheck
         $this->check(version_compare(PHP_VERSION, '8.3.0', '>='), 'PHP', 'PHP '.PHP_VERSION, 'PHP '.PHP_VERSION.' - mindestens 8.3 erforderlich.');
         $missing = array_values(array_filter(self::REQUIRED_EXTENSIONS, fn ($e) => ! extension_loaded($e)));
         $this->check($missing === [], 'PHP', 'Erweiterungen vollstaendig', 'Fehlende PHP-Erweiterungen: '.implode(', ', $missing).'.');
+        // Bilder bis 6 MB, Karten-PDFs bis 4 MB (docs/HOSTING.md)
+        [$uploadRaw, $postRaw] = [$this->ini('upload_max_filesize'), $this->ini('post_max_size')];
+        $upload = self::iniBytes($uploadRaw);
+        $post = self::iniBytes($postRaw);
+        $this->check($upload >= 8 * 1048576 && ($post === 0 || $post >= 10 * 1048576), 'PHP',
+            "Upload-Grenzen ausreichend (upload_max_filesize {$uploadRaw}, post_max_size {$postRaw})",
+            "Upload-Grenzen zu klein (upload_max_filesize {$uploadRaw}, post_max_size {$postRaw}): mindestens 8M bzw. 10M, sonst scheitern Zimmerbilder bis 6 MB.");
     }
 
     private function database(): void
@@ -132,6 +140,37 @@ final class OperationsCheck
         $set = array_filter([$channel['provider'] ?? null, $channel['property_id'] ?? null, $channel['token'] ?? null, $channel['webhook_secret'] ?? null], fn ($v) => filled($v));
         $this->check(count($set) === 0 || count($set) === 4, 'Kanal', count($set) === 0 ? 'Kein Vertriebskanal (manueller Abgleich)' : 'Vertriebskanal vollstaendig', 'Vertriebskanal nur teilweise eingerichtet (alle vier CHANNEL_* oder keiner).');
         $this->add(self::OK, 'Cron', 'Erforderlich: "* * * * * php artisan schedule:run" (Kanal-Lauf taeglich 04:00 UTC). Alternativ GET /api/cron/channel mit CRON_SECRET.');
+    }
+
+    /** Sicherung vor jeder Schemaaenderung (docs/DATENHALTUNG.md) */
+    private function backup(): void
+    {
+        $verify = (string) config('database.backup_verify_database');
+        $this->check(str_ends_with($verify, DatabaseGuard::RESTORE_CHECK_SUFFIX), 'Sicherung',
+            "Probedatenbank fuer Sicherungen: {$verify}",
+            'BACKUP_VERIFY_DATABASE fehlt oder endet nicht auf '.DatabaseGuard::RESTORE_CHECK_SUFFIX.' - ohne gepruefte Sicherung ist kein Update moeglich (betrieb:migrieren).');
+        $dir = \App\Support\Persistence\DatabaseBackup::directory();
+        $writable = is_dir($dir) ? is_writable($dir) : is_writable(dirname($dir));
+        $this->check($writable, 'Sicherung', 'Sicherungsordner beschreibbar', "Sicherungsordner {$dir} nicht beschreibbar.");
+        $this->add(self::OK, 'Sicherung', 'Zusaetzlich: Sicherungen regelmaessig ausserhalb des Servers ablegen (Datenschutz: verschluesselt).');
+    }
+
+    /** PHP-Einstellung (im Test ersetzbar: upload_max_filesize ist zur Laufzeit nicht aenderbar). */
+    protected function ini(string $key): string
+    {
+        return (string) ini_get($key);
+    }
+
+    private static function iniBytes(string $value): int
+    {
+        $value = trim($value);
+        if ($value === '' || $value === '-1') {
+            return $value === '-1' ? PHP_INT_MAX : 0;
+        }
+        $unit = strtolower(substr($value, -1));
+        $number = (int) $value;
+
+        return match ($unit) { 'g' => $number * 1073741824, 'm' => $number * 1048576, 'k' => $number * 1024, default => $number };
     }
 
     private function files(): void

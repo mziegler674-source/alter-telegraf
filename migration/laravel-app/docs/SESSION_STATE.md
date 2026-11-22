@@ -12,6 +12,19 @@ Letzte Aktualisierung: **22.11.2026**
 - Die Sicherheitsgrenzen bleiben unverändert (MIGRATION_MASTERPLAN.md, Abschnitt 2): Die Produktionsdatenbank wird nicht berührt. Es gibt keine echten Buchungen, Gäste, Zahlungen oder E-Mails, keine Stripe-Live-Schlüssel, kein DNS und kein Deployment.
 - Fachliche Entscheidungen werden nicht erfunden. Sie stehen in FORTSCHRITT.md unter „Offene Entscheidungen des Betreibers“.
 
+## Datenhaltung (verbindlich seit 22.11.2026)
+
+Datenbanken bleiben bei jedem Update erhalten. Regeln, Durchsetzung und Update-Ablauf: [DATENHALTUNG.md](DATENHALTUNG.md).
+
+| Datenbank | Datei | rücksetzbar |
+|---|---|---|
+| `alter_telegraf_local` (persönlich) | `.env` | **nie** |
+| `alter_telegraf_test_mysql` (Tests) | `.env.testing`, `.env.browsertest` | ja, als einzige |
+
+- Testskripte laufen mit `APP_ENV=browsertest`.
+- Eigene Probe-Skripte **immer** mit `APP_ENV=browsertest` starten (bzw. `--env=browsertest`).
+- Schemaänderungen nur mit `php artisan betrieb:migrieren`.
+
 ## Umgebung
 
 - PHP: `C:/Users/mzieg/AppData/Local/Microsoft/WinGet/Packages/PHP.PHP.NTS.8.4_Microsoft.Winget.Source_8wekyb3d8bbwe/php.exe`, in Bash `~/bin/php84`. Composer: `~/bin/composer.phar`.
@@ -83,6 +96,18 @@ Letzte Aktualisierung: **22.11.2026**
    - README und TESTPLAN aktualisiert.
 
 ## Aktueller Arbeitsschritt
+
+**Verbindliche Datenhaltung umgesetzt (22.11.2026, abends):**
+- `DatabaseGuard` neu.
+- `betrieb:migrieren`, `betrieb:sichern`, `betrieb:sicherung-pruefen`.
+- Exporter mit Vollständigkeitsprüfung.
+- Skripte und Composer-Hooks umgestellt.
+- `alter_telegraf_local` angelegt (Schema, keine Konten).
+- Doku: DATENHALTUNG.md, HOSTING.md, INSTALLATION.md, DATENUEBERNAHME.md, STAGING.md (S1, S5 erledigt).
+
+Danach voller Regressionslauf, Fingerabdruck der persönlichen Datenbank vorher und nachher, Commit.
+
+### Davor: Abnahme- und Go-live-Vorbereitung
 
 **Abnahme- und Go-live-Vorbereitung (Auftrag 22.11.2026, nachmittags).** Keine produktiven Aktionen.
 

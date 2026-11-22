@@ -59,25 +59,27 @@ for ($i = 0; $i -lt 60; $i++) {
 Write-Host ''
 if (-not $ok) { throw 'MySQL-Testcontainer wurde nicht rechtzeitig bereit.' }
 
-# DB_*-Zeilen in .env und .env.testing setzen (nur diese Zeilen).
-$dbLines = [ordered]@{
-    'DB_CONNECTION' = 'mysql'
-    'DB_HOST'       = '127.0.0.1'
-    'DB_PORT'       = $cfg['TESTDB_PORT']
-    'DB_DATABASE'   = 'alter_telegraf_test_mysql'
-    'DB_USERNAME'   = $cfg['TESTDB_USER']
-    'DB_PASSWORD'   = $cfg['TESTDB_PASSWORD']
-}
+# Datenbanken auf diesem lokalen Server (docs/DATENHALTUNG.md):
+#   alter_telegraf_test_mysql                Tests, ruecksetzbar (legt der Container an)
+#   alter_telegraf_local                     persoenliche Datenbank, DAUERHAFT
+#   *_restore_check                          Probedatenbanken fuer Sicherungen
+# Nur CREATE ... IF NOT EXISTS: Vorhandene Datenbanken und Daten bleiben unberuehrt.
+$sql = @"
+CREATE DATABASE IF NOT EXISTS alter_telegraf_local CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_as_cs;
+CREATE DATABASE IF NOT EXISTS alter_telegraf_local_restore_check CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_as_cs;
+CREATE DATABASE IF NOT EXISTS alter_telegraf_test_mysql_restore_check CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_as_cs;
+GRANT ALL PRIVILEGES ON alter_telegraf_local.* TO '$($cfg['TESTDB_USER'])'@'%';
+GRANT ALL PRIVILEGES ON alter_telegraf_local_restore_check.* TO '$($cfg['TESTDB_USER'])'@'%';
+GRANT ALL PRIVILEGES ON alter_telegraf_test_mysql_restore_check.* TO '$($cfg['TESTDB_USER'])'@'%';
+"@
+docker exec -e "MYSQL_PWD=$($cfg['TESTDB_ROOT_PASSWORD'])" alter-telegraf-test-mysql mysql -uroot -e $sql
+if ($LASTEXITCODE -ne 0) { throw 'Anlegen der lokalen Datenbanken ist fehlgeschlagen.' }
 
-foreach ($name in '.env', '.env.testing') {
-    $target = Join-Path $root $name
-    if (-not (Test-Path $target)) {
-        $template = if ($name -eq '.env.testing') { '.env.testing.example' } else { '.env.example' }
-        Copy-Item (Join-Path $root $template) $target
-    }
-    $content = Get-Content $target
-    foreach ($key in $dbLines.Keys) {
-        $line = "$key=$($dbLines[$key])"
+# Zeilen in den Umgebungsdateien setzen (nur diese Zeilen, sonst nichts).
+function Set-EnvLines([string]$target, [System.Collections.IDictionary]$lines) {
+    $content = @(Get-Content $target)
+    foreach ($key in $lines.Keys) {
+        $line = "$key=$($lines[$key])"
         if ($content -match "^#?\s*$key=") {
             $content = $content -replace "^#?\s*$key=.*$", $line
         } else {
@@ -87,6 +89,40 @@ foreach ($name in '.env', '.env.testing') {
     Set-Content -Path $target -Value $content -Encoding utf8
 }
 
-Write-Host 'Testdatenbank bereit: 127.0.0.1:' -NoNewline
-Write-Host "$($cfg['TESTDB_PORT']) / alter_telegraf_test_mysql"
-Write-Host 'Zugangsdaten stehen in .env und .env.testing (gitignored).'
+function Merge-Lines($a, $b) { $m = [ordered]@{}; foreach ($k in $a.Keys) { $m[$k] = $a[$k] }; foreach ($k in $b.Keys) { $m[$k] = $b[$k] }; return $m }
+
+$common = [ordered]@{
+    'DB_CONNECTION' = 'mysql'
+    'DB_HOST'       = '127.0.0.1'
+    'DB_PORT'       = $cfg['TESTDB_PORT']
+    'DB_USERNAME'   = $cfg['TESTDB_USER']
+    'DB_PASSWORD'   = $cfg['TESTDB_PASSWORD']
+}
+
+# .env: die persoenliche, DAUERHAFTE Datenbank (php artisan serve, Ihre Arbeit).
+# Ein bewusst anderer Eintrag als die Testdatenbank wird nicht ueberschrieben.
+$envPath = Join-Path $root '.env'
+if (-not (Test-Path $envPath)) { Copy-Item (Join-Path $root '.env.example') $envPath }
+$current = ((Get-Content $envPath) | Where-Object { $_ -match '^DB_DATABASE=' }) -replace '^DB_DATABASE=', ''
+$localDb = if ($current -and $current -ne 'alter_telegraf_test_mysql') { $current } else { 'alter_telegraf_local' }
+Set-EnvLines $envPath (Merge-Lines $common ([ordered]@{ 'DB_DATABASE' = $localDb; 'BACKUP_VERIFY_DATABASE' = "${localDb}_restore_check" }))
+
+# .env.testing: PHPUnit, ausschliesslich die Testdatenbank.
+$testingPath = Join-Path $root '.env.testing'
+if (-not (Test-Path $testingPath)) { Copy-Item (Join-Path $root '.env.testing.example') $testingPath }
+Set-EnvLines $testingPath (Merge-Lines $common ([ordered]@{ 'DB_DATABASE' = 'alter_telegraf_test_mysql'; 'BACKUP_VERIFY_DATABASE' = 'alter_telegraf_test_mysql_restore_check' }))
+
+# .env.browsertest: Browsertests und Proben (APP_ENV=browsertest), ausschliesslich
+# die Testdatenbank. Wird bei jedem Lauf aus .env neu erzeugt.
+$browserPath = Join-Path $root '.env.browsertest'
+Copy-Item $envPath $browserPath -Force
+Set-EnvLines $browserPath (Merge-Lines $common ([ordered]@{
+    'APP_ENV' = 'browsertest'; 'DB_DATABASE' = 'alter_telegraf_test_mysql'
+    'BACKUP_VERIFY_DATABASE' = 'alter_telegraf_test_mysql_restore_check'; 'MAIL_MAILER' = 'log'
+}))
+
+Write-Host "Lokaler MySQL-Server bereit: 127.0.0.1:$($cfg['TESTDB_PORT'])"
+Write-Host "  .env              -> $localDb (dauerhaft, wird nie zurueckgesetzt)"
+Write-Host '  .env.testing      -> alter_telegraf_test_mysql (PHPUnit, ruecksetzbar)'
+Write-Host '  .env.browsertest  -> alter_telegraf_test_mysql (Browsertests/Proben, ruecksetzbar)'
+Write-Host 'Zugangsdaten stehen in diesen Dateien (gitignored).'

@@ -92,9 +92,25 @@ foreach ($envFile in '.env', '.env.testing') {
 }
 
 # ---------------------------------------------------------------- 6
-Step 'Migrationen und Grunddaten (nur alter_telegraf_test_mysql)'
-Invoke-Checked { php artisan migrate --no-interaction } 'migrate'
-Invoke-Checked { php artisan db:seed --no-interaction } 'db:seed'
+Step 'Persoenliche Datenbank alter_telegraf_local (DAUERHAFT, siehe docs/DATENHALTUNG.md)'
+# .env.browsertest erhaelt jetzt auch den APP_KEY (testdb-up ist mehrfach ausfuehrbar).
+& powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'testdb-up.ps1')
+if ($LASTEXITCODE -ne 0) { throw 'testdb-up.ps1 ist fehlgeschlagen.' }
+# Nie migrate:fresh, nie Daten loeschen: Vor einer Schemaaenderung wird die
+# vorhandene Datenbank gesichert und die Sicherung durch Wiederherstellung
+# geprueft; eine leere Datenbank (Ersteinrichtung) braucht keine Sicherung.
+$pending = php artisan betrieb:migrieren --nur-pruefen --no-interaction 2>&1 | Out-String
+if ($pending -match 'Keine offenen Migrationen') {
+    Write-Host 'Schema aktuell - nichts zu tun.'
+} else {
+    if ($pending -notmatch 'Leere Datenbank') {
+        Invoke-Checked { php artisan betrieb:sichern --no-interaction } 'betrieb:sichern'
+        Invoke-Checked { php artisan betrieb:sicherung-pruefen --no-interaction } 'betrieb:sicherung-pruefen'
+    }
+    Invoke-Checked { php artisan betrieb:migrieren --no-interaction } 'betrieb:migrieren'
+}
+# Grunddaten: legt nur Fehlendes an, aendert und loescht nichts.
+Invoke-Checked { php artisan db:seed --no-interaction } 'db:seed (nur Fehlendes)'
 
 # ---------------------------------------------------------------- 7
 Step 'Frontend-Assets'

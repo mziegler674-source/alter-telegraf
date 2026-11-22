@@ -101,6 +101,18 @@ async function main() {
             result.marker = null;
         }
 
+        // Vollstaendigkeit (docs/DATENHALTUNG.md, Regel U1): Jede Tabelle der
+        // Quelle muss uebernommen werden. Eine unbekannte Tabelle bricht ab,
+        // statt still uebersprungen zu werden.
+        const present = (await client.query(
+            "SELECT table_schema || '.' || table_name AS t FROM information_schema.tables WHERE table_schema IN ('public', 'hotel') AND table_type = 'BASE TABLE' ORDER BY 1",
+        )).rows.map((r) => r.t);
+        const unknown = present.filter((t) => !TABLES.includes(t));
+        const missing = TABLES.filter((t) => !present.includes(t));
+        if (unknown.length > 0 || missing.length > 0) {
+            throw new Error(`Tabellen der Quelle passen nicht zur Uebernahme. Unbekannt: ${unknown.join(', ') || '-'}; fehlend: ${missing.join(', ') || '-'}. Nichts exportiert.`);
+        }
+
         for (const full of TABLES) {
             const [schema, table] = full.split('.');
             const rows = (await client.query(`SELECT * FROM "${schema}"."${table}" ORDER BY 1`)).rows;

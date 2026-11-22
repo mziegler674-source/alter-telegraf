@@ -17,6 +17,10 @@ $php = (Get-Command php -ErrorAction SilentlyContinue).Source
 if (-not $php) { $php = "$env:LOCALAPPDATA\Microsoft\WinGet\Packages\PHP.PHP.NTS.8.4_Microsoft.Winget.Source_8wekyb3d8bbwe\php.exe" }
 $env:PHP_BIN = $php
 $env:BASE_URL = 'http://127.0.0.1:8123'
+# Ausschliesslich die ruecksetzbare Testdatenbank (.env.browsertest), nie die
+# persoenliche Datenbank aus .env (docs/DATENHALTUNG.md).
+$env:APP_ENV = 'browsertest'
+if (-not (Test-Path (Join-Path $app '.env.browsertest'))) { throw '.env.browsertest fehlt - zuerst scripts/testdb-up.ps1 ausfuehren.' }
 
 # Nie zwei Laeufe gleichzeitig: beide wuerden dieselbe Testdatenbank
 # zuruecksetzen (vorgekommen am 22.11.2026). Belegter Port = laufender Test.

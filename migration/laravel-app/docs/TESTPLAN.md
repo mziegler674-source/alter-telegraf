@@ -28,7 +28,8 @@ php artisan test
 | Sicherheit | `tests/Feature/Security/*` | Header, HSTS, Secure-Cookie, STARTTLS, Fehler ohne Interna, **Routenschutz aller Endpunkte** |
 | Weiterleitungen | `tests/Feature/Web/LegacyRedirectTest.php` | 308 wie `next.config.ts` |
 | Datenübernahme | `tests/Feature/Migration/DataImportTest.php` | Rundlauf, Rollback, Fehlererkennung, Befehle |
-| Betrieb | `tests/Feature/Operations/OperationsReadinessTest.php` | vertrauenswürdige Proxys, `betrieb:pruefen` ohne Geheimnisse in der Ausgabe |
+| Betrieb | `tests/Feature/Operations/OperationsReadinessTest.php` | vertrauenswürdige Proxys, `betrieb:pruefen` ohne Geheimnisse in der Ausgabe, Upload-Grenzen |
+| Datenhaltung | `tests/Unit/DatabaseGuardTest.php`, `tests/Feature/Persistence/*` | nur die Testdatenbank rücksetzbar, `betrieb:migrieren` (additiv, Sicherung, Zeilenverlust), Sicherung mit Wiederherstellungsprobe |
 
 Stand 22.11.2026: siehe FORTSCHRITT.md, „Letzter vollständiger Testlauf“.
 

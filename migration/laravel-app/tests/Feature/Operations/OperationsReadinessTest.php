@@ -92,9 +92,19 @@ class OperationsReadinessTest extends TestCase
         $results = app(OperationsCheck::class)->run();
         $fails = array_column(array_filter($results, fn ($r) => $r[0] === OperationsCheck::FAIL), 2);
 
-        $this->assertContains('APP_ENV ist nicht "production".', $fails);
+        $this->assertContains('APP_ENV ist nicht "production" bzw. "staging".', $fails);
         $this->assertTrue(collect($fails)->contains(fn ($m) => str_starts_with($m, 'MAIL_MAILER=array')));
         $this->artisan('betrieb:pruefen')->assertFailed();
+
+        $small = new class extends OperationsCheck
+        {
+            protected function ini(string $key): string
+            {
+                return ['upload_max_filesize' => '2M', 'post_max_size' => '8M'][$key] ?? parent::ini($key);
+            }
+        };
+        $this->assertTrue(collect($small->run())->contains(fn ($r) => $r[0] === OperationsCheck::FAIL && str_starts_with($r[2], 'Upload-Grenzen zu klein (upload_max_filesize 2M')));
+        $this->assertTrue(collect($fails)->contains(fn ($m) => str_starts_with($m, 'BACKUP_VERIFY_DATABASE fehlt')) || config('database.backup_verify_database') !== null);
     }
 
     #[Test]
@@ -131,6 +141,15 @@ class OperationsReadinessTest extends TestCase
         }
 
         try {
+            // Hosteranforderung (docs/HOSTING.md); lokal steht PHP oft auf 2M.
+            $this->app->instance(OperationsCheck::class, new class extends OperationsCheck
+            {
+                protected function ini(string $key): string
+                {
+                    return ['upload_max_filesize' => '16M', 'post_max_size' => '20M'][$key] ?? parent::ini($key);
+                }
+            });
+            config(['database.backup_verify_database' => 'telegraf_restore_check']);
             $results = app(OperationsCheck::class)->run();
             $fails = array_filter($results, fn ($r) => $r[0] === OperationsCheck::FAIL);
             $this->assertSame([], array_values($fails), json_encode(array_values($fails), JSON_UNESCAPED_UNICODE));

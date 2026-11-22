@@ -25,7 +25,9 @@ Das Skript ist mehrfach ausführbar und überschreibt weder `.env` noch Schlüss
 
 ## Wichtigste Regeln
 
-- **Nur die Testdatenbank.** Außerhalb von `APP_ENV=production` spricht die Anwendung ausschließlich mit `alter_telegraf_test_mysql` auf `127.0.0.1`. Jede andere Konfiguration bricht ab (`App\Support\DatabaseGuard`).
+- **Datenbanken bleiben erhalten** ([docs/DATENHALTUNG.md](docs/DATENHALTUNG.md)).
+  - Lokal arbeiten Sie in `alter_telegraf_local` (dauerhaft). Tests verwenden ausschließlich `alter_telegraf_test_mysql`, die einzige rücksetzbare Datenbank.
+  - `migrate:fresh`, `db:wipe` usw. sind auf jeder anderen Datenbank gesperrt. Schemaänderungen laufen nur über `php artisan betrieb:migrieren`.
 - **Keine Secrets im Repository.** `.env`, `.env.testing` und `docker/testdb/.env` sind gitignored. `.env.example` enthält nur Platzhalter.
 - **Keine Konten in Seedern.** Admin-Konten entstehen nur über `php artisan admin:create`. Ein vorhandenes Konto wird ohne `--reset-password` nie verändert.
 - **Kein echter Versand, keine echten Zahlungen** in der Entwicklung: `MAIL_MAILER=log`, Stripe nur mit Testschlüsseln.
@@ -34,8 +36,9 @@ Das Skript ist mehrfach ausführbar und überschreibt weder `.env` noch Schlüss
 
 | Befehl | Zweck |
 |---|---|
-| `php artisan test` | Alle Tests gegen `alter_telegraf_test_mysql`. **Leert die Datenbank.** |
-| `php artisan migrate` | Schema aktualisieren |
+| `php artisan test` | Alle Tests gegen `alter_telegraf_test_mysql`. Leert **nur** die Testdatenbank. |
+| `php artisan betrieb:migrieren` | Schema aktualisieren: nur additive Migrationen, vorher geprüfte Sicherung |
+| `php artisan betrieb:sichern` / `betrieb:sicherung-pruefen` | Sicherung anlegen bzw. durch Wiederherstellung prüfen |
 | `php artisan db:seed` | Grunddaten (ohne Konten) |
 | `php artisan admin:create --email=…` | Konto anlegen |
 | `php artisan admin:create --email=… --reset-password` | Passwort neu setzen |

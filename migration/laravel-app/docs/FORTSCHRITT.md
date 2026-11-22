@@ -341,3 +341,19 @@ Ergebnisse, Befunde F1–F5 und Listen für die Abnahme: [ABNAHMEBERICHT.md](ABN
   - `run.ps1` räumt die `php -S`-Prozesse auf und sperrt parallele Läufe.
   - CDP-Aufrufe haben ein Zeitlimit.
   - Danach drei Läufe in Folge vollständig grün.
+
+## Verbindliche Datenhaltung (Entscheidung des Betreibers, 22.11.2026)
+
+Datenbanken bleiben bei jedem Update erhalten. Nur `alter_telegraf_test_mysql` ist rücksetzbar. Regeln, Durchsetzung und Ablauf: [DATENHALTUNG.md](DATENHALTUNG.md).
+
+| Funktion | Status | Nachweis |
+|---|---|---|
+| `DatabaseGuard` neu: Rücksetzbefehle nur auf der Testdatenbank, auf dauerhaften Datenbanken nie (auch nicht mit Freigabe), `migrate` nur über `betrieb:migrieren`, Staging-Modus, persönliche Datenbank `alter_telegraf_local` | GETESTET | `DatabaseGuardTest` (18), Probe am echten Befehl |
+| `betrieb:migrieren`: pretend-Prüfung jeder offenen Migration, nicht additive nur mit Eintrag, geprüfte und frische Sicherung, Zeilenverlust-Erkennung | GETESTET | `SafeMigrationTest` (7) |
+| `betrieb:sichern` / `betrieb:sicherung-pruefen`: stimmiger Stand, SHA-256 je Tabelle, Wiederherstellungsprobe in `*_restore_check`, keine Löschbefehle in der Sicherung | GETESTET | `DatabaseBackupTest` (5) |
+| Exporter: Abbruch bei unbekannter oder fehlender Tabelle der Quelle | GETESTET | `run-e2e.ps1` |
+| Skripte und Composer-Hooks ohne direktes `migrate` | erledigt | DATENHALTUNG.md, Abschnitt 4 |
+| `betrieb:pruefen`: Staging, Probedatenbank, Upload-Grenzen (S5) | GETESTET | `OperationsReadinessTest` |
+| Persönliche Datenbank `alter_telegraf_local` angelegt, Schema per `betrieb:migrieren` (41 Tabellen, ohne Konten) | erledigt | – |
+
+Gefunden und behoben: Carbon 3 rechnet `diffInMinutes` vorzeichenbehaftet. Die Altersprüfung der Sicherung hätte sonst jede alte Sicherung akzeptiert. `SafeMigrationTest` hat das erkannt.

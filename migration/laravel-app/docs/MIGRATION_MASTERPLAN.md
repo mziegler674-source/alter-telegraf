@@ -20,6 +20,7 @@ Stand: 22.11.2026 · Fortschritt: [FORTSCHRITT.md](FORTSCHRITT.md)
 - Es gibt keine Produktionsmigration, keine Änderungen an echten Buchungen, Gästen, Tarifen, Stornobedingungen oder Admin-Konten.
 - Es werden keine echten E-Mails versendet (`MAIL_MAILER=log`/`array`) und keine echten Zahlungen ausgelöst (nur `sk_test_`, Live-Schlüssel abgewiesen).
 - Es gibt keinen Push und kein Deployment ohne ausdrücklichen Auftrag.
+- **Datenhaltung (verbindlich seit 22.11.2026):** Datenbanken bleiben bei jedem Update erhalten. Nur die Testdatenbank ist rücksetzbar, Migrationen sind additiv, vor jedem produktiven Update gibt es eine geprüfte Sicherung. Siehe DATENHALTUNG.md.
 - Seit 22.11.2026 werden abgeschlossene Etappen lokal auf `laravel-migration` committet. Vorher wird der Git-Status geprüft. Aufgenommen werden nur geprüfte Projektdateien, keine Secrets, keine `.env`-Dateien und keine Dateien der Testdatenbank.
 
 Technisch durchgesetzt durch:

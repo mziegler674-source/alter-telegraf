@@ -49,7 +49,9 @@ class AppServiceProvider extends ServiceProvider
     private function guardDatabase(): void
     {
         $environment = (string) $this->app->environment();
-        $release = config('database.production_release');
+        // Freigabe auch direkt aus der Umgebung: wirkt so auch bei gecachter
+        // Konfiguration (php artisan optimize) und muss nie dauerhaft in .env stehen.
+        $release = config('database.production_release') ?: (getenv('DB_PRODUCTION_RELEASE') ?: null);
 
         // 1. Beim Start, bevor irgendeine Verbindung aufgebaut wird.
         $default = (string) config('database.default');
