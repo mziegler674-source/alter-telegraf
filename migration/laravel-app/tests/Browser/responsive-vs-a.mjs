@@ -2,6 +2,9 @@
 // ORIGINAL-Seiten der Quelle (statisch gerendert, tests/Fixtures/pages),
 // beide mit demselben CSS im selben Chrome. Zeigt, ob ein Ueberlaufen aus
 // der Quelle stammt oder durch die Uebertragung entstanden ist.
+//
+// Seit der L1-Korrektur (Entscheidung 22.11.2026) gilt strenger: Laravel darf
+// bei KEINER Breite waagrecht ueberlaufen, auch wenn A es tut.
 import { readFileSync, writeFileSync, mkdirSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -39,8 +42,8 @@ try {
             await new Promise((r) => setTimeout(r, 150));
             const ol = await p.eval(OVER);
             if (oa > 0 || ol > 0) {
-                const flag = ol > oa ? 'NEU DURCH LARAVEL' : ol === oa ? 'gleich wie A' : 'Laravel weniger';
-                if (ol > oa) regress++;
+                const flag = ol > oa ? 'NEU DURCH LARAVEL' : ol > 0 ? 'Laravel ueberlaeuft (L1)' : 'nur in A, in Laravel behoben (L1)';
+                if (ol > 0) regress++;
                 console.log(`  ${String(width).padStart(4)}px ${f.url.padEnd(28)} A: ${String(oa).padStart(3)} px  Laravel: ${String(ol).padStart(3)} px  -> ${flag}`);
             }
         }
@@ -48,5 +51,5 @@ try {
 } finally {
     await browser.close();
 }
-console.log(regress === 0 ? 'Kein Ueberlaufen, das es in A nicht gibt.' : `${regress} Faelle mit mehr Ueberlaufen als in A.`);
+console.log(regress === 0 ? 'Laravel laeuft bei keiner Breite waagrecht ueber.' : `${regress} Faelle, in denen Laravel waagrecht ueberlaeuft.`);
 process.exit(regress === 0 ? 0 : 1);

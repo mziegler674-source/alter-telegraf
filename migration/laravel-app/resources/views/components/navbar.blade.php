@@ -36,7 +36,8 @@
                 <span class="mt-1 text-[10px] uppercase tracking-[0.35em] {{ $farbe['sub'] }}">Graz · Grabenstraße</span>
             </a>
 
-            <div class="hidden items-center gap-7 md:flex">
+            {{-- L1 (22.11.2026): gap-4 zwischen md und lg, damit die Navigation bei 768 px nicht ueberlaeuft (in A 21-51 px). Ab lg wie in A. --}}
+            <div class="hidden items-center gap-4 md:flex lg:gap-7">
                 @if ($isHome)
                     <a href="/restaurant" class="text-sm font-medium transition {{ $farbe['link'] }}">Hendl-Eck</a>
                     <a href="/hotel" class="text-sm font-medium transition {{ $farbe['link'] }}">Hotel</a>

@@ -36,22 +36,20 @@ Letzte Aktualisierung: **22.11.2026**
 | 6 | Hotel-Verwaltung | in Etappe 4 enthalten (siehe MIGRATION_MASTERPLAN.md) |
 | 7 | Vertriebskanal | GETESTET mit Mock-Kanal, Verwaltung `/admin/hotel/kanaele` fertig. Echter Kanal BLOCKIERT (A hat keinen). |
 | 8 | E-Mail | GETESTET (byte-gleiche Vorlagen, Protokoll). STARTTLS-Pflicht folgt mit Etappe 9. |
-| 9 | Sicherheit | IN ARBEIT |
+| 9 | Sicherheit | **GETESTET (22.11.)** |
 | 10 | Datenübernahme (nur vorbereiten) | OFFEN |
 | 11 | Hosting, Deployment (nur vorbereiten) | OFFEN |
 
-## Letzter vollständiger Testlauf (22.11.2026)
+## Letzter vollständiger Testlauf (22.11.2026, nach Etappe 9 und L1)
 
-- PHPUnit: **284 Tests, 37.495 Zusicherungen**.
-  - 283 bestanden, 1 veralteter Text-Test (`AccessControlTest`) erwartete noch die alte Platzhalterseite.
-  - Korrigiert und einzeln grün (8/8).
+- PHPUnit: **295 Tests, 37.793 Zusicherungen, alle bestanden.**
 - Browser (`tests/Browser/run.ps1`): **alle bestanden.**
   - Reservierungs-Widget: alles gleich.
   - Buchungsstrecke: 72/72.
   - Verwaltung Restaurant: 38/38.
   - Verwaltung Hotel: 146/146.
   - Responsive: 15/15.
-  - Responsive gegen A: kein neues Überlaufen.
+  - Responsive gegen A: Laravel läuft bei keiner Breite über (L1 behoben).
 
 ## Erledigt am 22.11.2026 (Etappe 4 abgeschlossen)
 
@@ -91,19 +89,29 @@ Lokaler Commit von Etappe 3 und 4 (mit den vorgezogenen Teilen aus 5, 7 und 8), 
 
 ### Nächste Schritte (in dieser Reihenfolge)
 
-1. [ ] Commit Etappe 3 und 4 lokal auf `laravel-migration`. Ohne `migration/laravel-app/AGENTS.md`, `CLAUDE.md`, `.env*`, `docker/testdb/.env`.
-2. [ ] **L1 korrigieren** (Entscheidung 22.11.). Das Überlaufen ist identisch in A.
-   - Navigation bei 768 px (21/51 px): `gap-7` → `gap-4 lg:gap-7` in `components/navbar.blade.php`. Ab `lg` unverändert.
-   - Rechtsseiten bei 320/375 px (AGB 62/7, Datenschutz 53, Stornobedingungen 15 px): `break-words hyphens-auto` im Rahmen `legal-shell`.
-   - Gassenverkauf bei 320 px (2 px): Ursache noch messen.
-   - Danach `responsive-vs-a.mjs` verschärfen: Laravel darf gar nicht mehr überlaufen. Die Abweichung als gewollte Korrektur dokumentieren.
-3. [ ] **Fehlende Weiterleitungen aus `next.config.ts`** (301): `/restaurant/gaesteverkauf` → `/restaurant/gassenverkauf` und `/admin/gaesteverkauf` → `/admin/gassenverkauf`. Mit Test.
-4. [ ] Etappe 9:
-   - `app/Http/Middleware/SecurityHeaders.php` ist geschrieben, aber noch **nicht registriert** (in `bootstrap/app.php` eintragen). Danach Tests: Header auf Seiten und JSON, keine Störung von Google-Karte und Stripe, HSTS nur über HTTPS in Produktion.
-   - STARTTLS wie A (`requireTLS: !secure`): `'require_tls' => env('MAIL_REQUIRE_TLS', true)` in `config/mail.php` → `mailers.smtp`. Test über die Transportoptionen.
-   - Sitzungscookie `Secure` in Produktion, Upload-Prüfung, Log-Hygiene, Sicherheitsreview der Admin-Endpunkte.
-5. [ ] Etappe 10 vorbereiten, **nicht ausführen**: Übernahmeskript PostgreSQL → MySQL gegen eine Dump-Datei, Abgleich (Anzahlen, Summen, Beziehungen), Trockenlauf nur mit künstlichen Daten.
-6. [ ] Etappe 11 vorbereiten, **nicht deployen**: TrustProxies, Cron `schedule:run`, Deployment-Paket, Anleitung, Checkliste. Hinweistext „.env.local“ auf der Kanalseite (stammt aus A) für Laravel auf „.env“ umstellen, mit Normalisierung im Browsertest.
+1. [x] Commit Etappe 3 und 4 lokal: **`7e9105c`** auf `laravel-migration` (296 Dateien, kein Push). Nicht enthalten: `AGENTS.md`, `CLAUDE.md`, `.env*`, `docker/testdb/.env`, `SecurityHeaders.php` (Etappe 9).
+2. [x] **L1 behoben** (Entscheidung 22.11.).
+   - Navigation `gap-4 lg:gap-7`.
+   - Rechtsseiten `break-words hyphens-auto`.
+   - Gassenverkauf: Die Überschrift „Wirtshausküche,“ war 2 px zu breit. Gelöst mit `&shy;`, weil `hyphens-auto` im Test-Chrome kein deutsches Wörterbuch hat.
+   - `responsive-vs-a.mjs` verlangt jetzt 0 px. `PageParity::APPROVED_CLASS_CHANGES` und die Normalisierung von U+00AD im Textvergleich lassen genau diese Änderungen zu.
+3. [x] **Weiterleitungen** aus `next.config.ts`: 308 wie Next.js, Query bleibt (`routes/public.php`, `LegacyRedirectTest`).
+4. [x] **Etappe 9**:
+   - `SecurityHeaders` global registriert.
+   - STARTTLS-Pflicht mit 25 s Zeitlimit.
+   - Sitzungscookie in Produktion immer Secure.
+   - `storage/{path}` abgeschaltet.
+   - `RouteProtectionTest` und `SecurityHardeningTest` (10 Tests).
+   - Regression: PHPUnit 295/295, alle Browsertests grün.
+5. [ ] **Commit L1, Weiterleitungen und Etappe 9** (nach Doku-Abgleich).
+6. [ ] Etappe 10 vorbereiten, **nicht ausführen**. Die Dateien sind schon geschrieben:
+   - Exporter (nur lesend, READ ONLY, Zeitpunkte als Text in UTC wegen Mikrosekunden): `scripts/datenuebernahme/export-postgres.mjs`
+   - Rundlauf-Test: `tests/Feature/Migration/DataImportTest.php`, `tests/Support/ExportFromMysql.php`
+   - Noch im Scratchpad und in die App zu verschieben, dann testen:
+     - `app/Services/Migration/DataImport.php`, `ImportMismatch.php`
+     - `app/Console/Commands/DataImportCommand.php`, `DataCompareCommand.php`
+     - Liegen unter `C:\Users\mzieg\AppData\Local\Temp\claude\2696927495f9f566\5db9829e-4ef9-44dd-9b7e-46b5ef89ed5d\scratchpad\`. Falls der Scratchpad gelöscht wurde, neu schreiben nach der Beschreibung in FORTSCHRITT.md, Etappe 10.
+7. [ ] Etappe 11 vorbereiten, **nicht deployen**: TrustProxies, Cron `schedule:run`, Deployment-Paket, Anleitung, Checkliste. Hinweistext „.env.local“ auf der Kanalseite (stammt aus A) für Laravel auf „.env“ umstellen, mit Normalisierung im Browsertest.
 
 ## Hinweise für die Fortsetzung
 

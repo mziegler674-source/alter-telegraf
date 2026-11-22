@@ -45,7 +45,7 @@ Stand der Etappen: 22.11.2026. Einzelheiten und Belege stehen in FORTSCHRITT.md,
 | 6 | Hotel-Verwaltung | in Etappe 4 enthalten |
 | 7 | Vertriebskanal: Zuordnung, Sync-Aufträge, Webhook, Scheduler, Verwaltung | GETESTET mit Mock-Kanal. Echter Kanal blockiert (A hat keinen). |
 | 8 | E-Mail: Vorlagen, Versandprotokoll, kein Versand ohne SMTP | GETESTET (STARTTLS-Pflicht mit Etappe 9) |
-| 9 | Sicherheit: Header, Fehlerseiten, Upload-Prüfung, Log-Hygiene, Sicherheitsreview | IN ARBEIT |
+| 9 | Sicherheit: Header, Fehlerseiten, Upload-Prüfung, Log-Hygiene, Sicherheitsreview | GETESTET (22.11.) |
 | 10 | Datenübernahme: Skript PostgreSQL → MySQL, nur gegen eine freigegebene Kopie bzw. anonymisierte Daten, Abgleich von Anzahlen, Summen und Beziehungen | OFFEN. Wird nur vorbereitet, die Ausführung braucht eine **Freigabe**. |
 | 11 | Hosting: Checkliste, Deployment-Paket, Anleitung, Cronjobs | OFFEN. Wird nur vorbereitet, **kein Deployment**. |
 

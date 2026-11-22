@@ -30,6 +30,17 @@ final class PageParity
 
     private const SKIP = ['script', 'style', 'template', 'noscript', 'head'];
 
+    /**
+     * Vom Betreiber freigegebene Abweichungen in der Gestaltung (L1,
+     * Entscheidung 22.11.2026: waagrechtes Ueberlaufen gezielt beheben).
+     * Laravel-Klassen => Klassen der Quelle. Nur exakt diese Elemente; jede
+     * andere Abweichung faellt weiterhin auf.
+     */
+    public const APPROVED_CLASS_CHANGES = [
+        'div.hidden items-center gap-4 md:flex lg:gap-7' => 'div.hidden items-center gap-7 md:flex',
+        'div.mx-auto max-w-3xl break-words hyphens-auto' => 'div.mx-auto max-w-3xl',
+    ];
+
     public static function load(string $html): DOMElement
     {
         $doc = new DOMDocument();
@@ -85,7 +96,10 @@ final class PageParity
         $walk = function (DOMNode $node) use (&$walk, &$out) {
             foreach ($node->childNodes as $child) {
                 if ($child->nodeType === XML_TEXT_NODE) {
-                    $out .= preg_replace('/[ \t\r\n\f]+/', ' ', $child->nodeValue);
+                    // Bedingte Trennstriche (U+00AD) sind unsichtbar, solange kein
+                    // Umbruch noetig ist (L1-Korrektur 22.11.2026) - fuer den
+                    // Textvergleich ohne Bedeutung.
+                    $out .= preg_replace('/[ \t\r\n\f]+/', ' ', str_replace("\u{00AD}", '', $child->nodeValue));
                 } elseif ($child instanceof DOMElement && ! self::skipped($child)) {
                     if (strtolower($child->tagName) === 'br') {
                         $out .= "\n";
@@ -122,7 +136,8 @@ final class PageParity
                 if ($child instanceof DOMElement && ! self::skipped($child)) {
                     $class = trim(preg_replace('/\s+/', ' ', $child->getAttribute('class')));
                     if ($class !== '') {
-                        $list[] = strtolower($child->tagName).'.'.$class;
+                        $entry = strtolower($child->tagName).'.'.$class;
+                        $list[] = self::APPROVED_CLASS_CHANGES[$entry] ?? $entry;
                     }
                     $walk($child);
                 }

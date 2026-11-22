@@ -14,10 +14,9 @@ Stand: 22.11.2026 · Referenz: innerer Klon A @ `acb5aae` (= `origin/main`), Con
 
 „GETESTET“ heißt immer: automatischer Test, kein Browser-Durchgang.
 
-**Letzter vollständiger Testlauf (22.11.2026, MySQL 8.4 im Docker-Container):**
+**Letzter vollständiger Testlauf (22.11.2026, nach Etappe 9 und L1, MySQL 8.4 im Docker-Container):**
 
-- `php artisan test`: **284 Tests, 37.495 Zusicherungen**.
-  - 283 bestanden. Ein veralteter Text-Test erwartete noch die frühere Platzhalterseite `/admin/hotel`. Er ist korrigiert und läuft einzeln grün.
+- `php artisan test`: **295 Tests, 37.793 Zusicherungen, alle bestanden.**
   - Der Ganzzahl-Prozenttest prüft zusätzlich 5,3 Mio. Fälle ohne Einzel-Zusicherung.
 - `tests/Browser/run.ps1`: **alle Browservergleiche bestanden.**
   - Reservierungs-Widget gleich
@@ -25,9 +24,9 @@ Stand: 22.11.2026 · Referenz: innerer Klon A @ `acb5aae` (= `origin/main`), Con
   - Verwaltung Restaurant 38/38
   - Verwaltung Hotel 146/146
   - Responsive 15/15
-  - Responsive gegen A: kein neues Überlaufen
+  - Responsive gegen A: Laravel läuft bei keiner Breite über
 
-Frühere Läufe: 20.11. 106 Tests, 21.11. 198 Tests, 22.11. vor Etappe-4-Abschluss 248 Tests.
+Frühere Läufe: 20.11. 106 Tests, 21.11. 198 Tests, 22.11. 248 Tests (vor Etappe-4-Abschluss) bzw. 284 Tests (Commit `7e9105c`).
 
 ---
 
@@ -176,7 +175,7 @@ Die Statusangaben unten zeigen den technischen Nachweis. Die Abnahme durch den B
 |---|---|---|
 | R1 | Reservierung: Das Formular bietet Montags-Feiertage an (Text: „An gesetzlichen Feiertagen ist eine Reservierung auch montags möglich.“), der **Server lehnt jeden Montag ab**. | Gäste sehen am Ostermontag eine Fehlermeldung. Angleichen wäre eine Geschäftsregel → **Entscheidung des Betriebs**. |
 | U1 | Buchung: „Anwenden“/„Entfernen“ beim Aktionscode führt zurück zu Schritt 2 (Zimmerwahl, Auswahl bleibt). | Ein Klick mehr für den Gast. Unverändert übernommen. |
-| L1 | Waagrechtes Überlaufen, **identisch in A**: Navigation bei 768 px (21–51 px), lange Wörter auf AGB/Datenschutz/Stornobedingungen bei 320 px (15–62 px), Gassenverkauf 2 px. | Leichtes seitliches Wischen auf Tablet bzw. kleinem Smartphone. **Entschieden 22.11.2026:** gezielt korrigieren, Design und Layout sonst unverändert. Umsetzung siehe SESSION_STATE.md. |
+| L1 | Waagrechtes Überlaufen, **identisch in A**: Navigation bei 768 px (21–51 px), lange Wörter auf AGB/Datenschutz/Stornobedingungen bei 320 px (15–62 px), Gassenverkauf 2 px. | Leichtes seitliches Wischen auf Tablet bzw. kleinem Smartphone. **Entschieden 22.11.2026:** gezielt korrigieren. **Behoben 22.11.**, siehe „Weitere Korrekturen vom 22.11.2026“. |
 | L2 | Ohne JavaScript bleiben Reservierungs-Widget und Buchungsstrecke leer (in A sichtbar, aber nicht bedienbar). | Beide Formulare brauchen in A wie in Laravel JavaScript. |
 
 ### Neue Dateien (Auswahl)
@@ -257,13 +256,35 @@ Hinweis H1: Die Kanalseite nennt wie in A „.env.local“ als Ort der Kanal-Kon
 | Buchungsbestätigung, Reservierung (Gast und Betrieb) | GETESTET | `MailServiceTest` |
 | Versandprotokoll SENT/FAILED/SKIPPED, ohne Mailtext, Zugangsdaten geschwärzt | GETESTET | `MailServiceTest` |
 | Ohne SMTP: nichts versenden, SKIPPED mit fehlenden Namen | GETESTET | `MailServiceTest` |
-| STARTTLS erzwingen wie A (`requireTLS`) | OFFEN | Etappe 9 |
+| STARTTLS erzwingen wie A (`requireTLS`) | GETESTET | Etappe 9, `SecurityHardeningTest` |
 
-## Etappen 9–11
+## Etappe 9 – Sicherheit: GETESTET (22.11.2026)
+
+| Funktion | Status | Nachweis |
+|---|---|---|
+| Sicherheitsheader für jede Antwort (Seiten, JSON, Dateien, Fehler): `nosniff`, `Referrer-Policy`, `X-Frame-Options SAMEORIGIN`, CSP nur `frame-ancestors`/`base-uri`/`object-src`, `Permissions-Policy`. `X-Powered-By` entfernt. | GETESTET | `SecurityHardeningTest` |
+| HSTS nur über HTTPS in Produktion, ohne `includeSubDomains`/`preload` (Subdomains entscheidet der Betrieb) | GETESTET | `SecurityHardeningTest` |
+| Keine Script-CSP: Alpine (Standard-Build) wertet Ausdrücke mit `new Function` aus. Eine strenge CSP würde alle Formulare abschalten. | bewusst | – |
+| Fehlerseiten 404 und 500 ohne Interna. API-500 mit festem Text (D14). | GETESTET | `SecurityHardeningTest`, `PageParityTest` |
+| Sitzungscookie: in Produktion **immer** `Secure`, unabhängig von `.env` (wie A). HttpOnly, SameSite=Lax, 7 Tage, verschlüsselt. | GETESTET | `SecurityHardeningTest` |
+| STARTTLS-Pflicht wie A (`requireTLS: !secure`). Ausnahme nur für einen lokalen Testserver. Zeitlimit 25 s wie A. | GETESTET | `SecurityHardeningTest` |
+| Sicherheitsreview aller Routen: Jede Admin-API liefert ohne Anmeldung 401, die Hotel-API für Mitarbeiter 403, die Seiten leiten auf `/login` bzw. `/admin`. Öffentliche Routen stehen in einer festen Liste, eine neue ungeschützte Route lässt den Test scheitern. | GETESTET | `RouteProtectionTest` |
+| Dateiauslieferung `storage/{path}` (GET/PUT, Laravel-Standard) abgeschaltet. Sie wurde nicht genutzt. | GETESTET | `RouteProtectionTest` |
+| Upload-Prüfung am Inhalt: PDF (`%PDF-`, ≤ 4 MB), Bilder (JPEG/PNG/WebP-Signatur, ≤ 6 MB). Auslieferung mit `nosniff`. | GETESTET | `RestaurantAdminApiTest`, `HotelMasterDataApiTest` |
+| Log-Hygiene: Zugangsdaten in Mail- und Kanalfehlern geschwärzt, keine Passwörter/Kartendaten in Fehlerprotokollen | GETESTET | `MailServiceTest`, `ChannelSyncTest` |
+| Hinweis für den Betrieb: `MAIL_MAILER=log` schreibt Mailtexte mit Gastdaten ins Protokoll. Das ist in Produktion nicht zulässig. | Checkliste Etappe 11 | – |
+
+## Weitere Korrekturen vom 22.11.2026
+
+| # | Thema | Status | Nachweis |
+|---|---|---|---|
+| L1 | Waagrechtes Überlaufen behoben (Entscheidung 22.11.). Navigation `gap-4 lg:gap-7` (ab `lg` wie A). Rechtsseiten `break-words hyphens-auto`. „Wirtshaus&shy;küche“ mit bedingter Trennung. | GETESTET | `responsive-vs-a.mjs` verlangt jetzt **0 px** bei 320/375/768/1280 px (zusätzlich 800–1100 px gemessen). `PageParity::APPROVED_CLASS_CHANGES` lässt genau diese zwei Klassenänderungen zu. |
+| B13 | Weiterleitungen aus `next.config.ts` (bei der Übertragung zunächst übersehen): `/restaurant/gaesteverkauf` und `/admin/gaesteverkauf` mit **308** wie Next.js, Query bleibt, vor jeder Anmeldeprüfung | GETESTET | `LegacyRedirectTest` |
+
+## Etappen 10–11
 
 | Bereich | Status | Etappe |
 |---|---|---|
-| Sicherheitsheader, Fehlerseiten (404/500 vorhanden), Upload-Prüfung, Log-Hygiene, Sicherheitsreview, STARTTLS | IN ARBEIT | 9 |
 | Datenübernahme PostgreSQL → MySQL: nur vorbereiten, nicht ausführen | OFFEN. Ausführung braucht eine Freigabe. | 10 |
 | Hosting-Paket, TrustProxies, Cron: nur vorbereiten, kein Deployment | OFFEN | 11 |
 

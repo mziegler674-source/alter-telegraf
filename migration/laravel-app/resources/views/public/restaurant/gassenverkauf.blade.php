@@ -43,7 +43,8 @@
         <div class="grid gap-12 lg:grid-cols-[0.8fr_1.2fr] lg:items-start">
             <div>
                 <p class="text-sm font-semibold tracking-[0.2em] text-[#315c45] uppercase">Aus unserer Küche</p>
-                <h2 class="mt-4 text-4xl font-semibold tracking-[-0.035em] sm:text-5xl">Wirtshausküche,<span class="block text-[#315c45]">die auch zu Hause schmeckt.</span></h2>
+                {{-- L1 (22.11.2026): bedingte Trennung (&shy;), sonst ist "Wirtshausküche," bei 320 px 2 px zu breit (wie in A). Unsichtbar, solange das Wort passt. --}}
+                <h2 class="mt-4 text-4xl font-semibold tracking-[-0.035em] sm:text-5xl">Wirtshaus&shy;küche,<span class="block text-[#315c45]">die auch zu Hause schmeckt.</span></h2>
             </div>
             <div class="max-w-2xl text-base leading-8 text-[#756f64] sm:text-lg">
                 <p>Wer nicht bei uns im Alten Telegraf Platz nehmen kann, muss trotzdem nicht auf unsere Küche verzichten. Im Gassenverkauf

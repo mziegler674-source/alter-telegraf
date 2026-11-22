@@ -20,7 +20,7 @@ Spaltenkürzel: **Quelle** = aktuelle Implementierung, **Laravel** = geplante Im
 | A7 | Testdatenbank-Schutz | Abbruch bei falscher DB | `scripts/testdb-guard.mjs` u. a. | `DatabaseGuard` + `TestCase` | – | Unsichere Konfigurationen | GETESTET |
 | A8 | SEO-Grundlage | Titelvorlage, Beschreibung, Canonical, Open Graph, robots | `app/layout.tsx`, `lib/site.ts` | `layouts/base.blade.php`, `config/site.php` | `APP_URL` | Metadaten je Seite | GETESTET (Etappe 3, PageParityTest) |
 | A9 | Sitemap, robots.txt | Domain aus `NEXT_PUBLIC_SITE_URL` | `app/sitemap.ts`, `app/robots.ts` | Controller, Domain aus `APP_URL` | – | Inhalt, Domain | GETESTET (Etappe 3, SeoAndFilesTest) |
-| A10 | Fehlerseiten | 404, Fehlerseite | `app/not-found.tsx`, `app/error.tsx` | `resources/views/errors/*` | – | Statuscodes, kein Stacktrace in Produktion | IN ARBEIT (404 GETESTET, 500-Seite vorhanden; Etappe 9) |
+| A10 | Fehlerseiten | 404, Fehlerseite | `app/not-found.tsx`, `app/error.tsx` | `resources/views/errors/*` | – | Statuscodes, kein Stacktrace in Produktion | GETESTET (404/500 ohne Interna, Etappe 9) |
 | A11 | Geldbeträge | exakte Dezimalrechnung | `lib/money.ts` | `App\Support\Money` (BCMath) | bcmath | Rundung wie in der Quelle, Summen | GETESTET (Etappe 2) |
 | A12 | Zeit/Zeitzone | Europe/Vienna für Fachlogik, Kalendertage | `lib/hotel/time.ts`, Temporal | Carbon, `config('site.timezone')` | – | Sommer- und Winterzeit, Fristen um Mitternacht | GETESTET (Etappe 2) |
 
@@ -39,8 +39,8 @@ Spaltenkürzel: **Quelle** = aktuelle Implementierung, **Laravel** = geplante Im
 | B9 | Kontakt mit Karte | `app/kontakt/page.tsx`, `components/GoogleMap.tsx` | Blade; Karte erst nach Zustimmung, wie in der Quelle | Ohne Zustimmung kein Google-Aufruf | GETESTET (Etappe 3, kein Google-Aufruf vor dem Klick) |
 | B10 | Impressum, Datenschutz, AGB | `app/impressum`, `app/datenschutz`, `app/agb` | Blade, **Inhalt wörtlich** | Textgleichheit mit der Quelle | GETESTET (Etappe 3, Text wörtlich) |
 | B11 | Stornobedingungen | `app/stornobedingungen/page.tsx` | Blade, Staffel aus der DB | Gleiche Aussagen wie in der Quelle | GETESTET (Etappe 3) |
-| B12 | Navigation, Footer | `components/Navbar.tsx`, `SiteFooter.tsx`, `LegalShell.tsx` | Blade-Partials | Links, mobiles Menü | GETESTET (Etappe 3; L1-Korrektur folgt) |
-| B13 | Dauerhafte Weiterleitungen (301) `/restaurant/gaesteverkauf` → `/restaurant/gassenverkauf`, `/admin/gaesteverkauf` → `/admin/gassenverkauf` | `next.config.ts` (redirects) | Routen `Route::permanentRedirect` | Status 301, Ziel | OFFEN (bei der Übertragung übersehen, folgt mit Etappe 9) |
+| B12 | Navigation, Footer | `components/Navbar.tsx`, `SiteFooter.tsx`, `LegalShell.tsx` | Blade-Partials | Links, mobiles Menü | GETESTET (Etappe 3; L1 behoben 22.11.) |
+| B13 | Dauerhafte Weiterleitungen (301) `/restaurant/gaesteverkauf` → `/restaurant/gassenverkauf`, `/admin/gaesteverkauf` → `/admin/gassenverkauf` | `next.config.ts` (redirects) | Routen in `routes/public.php` (308, Query bleibt) | Status 301, Ziel | GETESTET (308 wie Next.js, LegacyRedirectTest) |
 
 ## C. Hotel – Buchung
 
@@ -121,7 +121,7 @@ Testanforderungen E2–E12: Zugriff nur admin, Validierung je Feld, 409 bei Dupl
 | H2 | Reservierungsbestätigung an den Gast | `sendRestaurantReservationMail` | GETESTET |
 | H3 | Betriebsmeldung neue Reservierung | `sendRestaurantOperatorNotice` | GETESTET |
 | H4 | Versandprotokoll ohne Mailtext (SENT/FAILED/SKIPPED) | `email_logs` | GETESTET |
-| H5 | Ohne SMTP: nichts versenden, nur protokollieren | `lib/mail/transport.ts` | GETESTET (STARTTLS-Pflicht: Etappe 9) |
+| H5 | Ohne SMTP: nichts versenden, nur protokollieren | `lib/mail/transport.ts` | GETESTET (STARTTLS-Pflicht wie A, Etappe 9) |
 | H6 | Gemeinsames Layout und Branding | `lib/mail/layout.ts`, `branding.ts` | GETESTET (byte-gleich, MailParityTest) |
 
 ## I. Nicht übernommen bzw. ersetzt
@@ -133,3 +133,12 @@ Testanforderungen E2–E12: Zugriff nur admin, Validierung je Feld, 409 bei Dupl
 | `scripts/seed-hotel.mjs` | Übertragen als `HotelSeeder` (nur **Testdatenbank**) |
 | `vercel.json`, Vercel-Cron | Ersetzt durch Cronjob `schedule:run` |
 | `hotel.hotelUser` | In der Quelle unbenutzt. Tabelle bleibt für die verlustfreie Übernahme, ohne Funktion. |
+
+## J. Sicherheit (Etappe 9, ohne Gegenstück in A)
+
+| # | Funktion | Laravel | Status |
+|---|---|---|---|
+| J1 | Sicherheitsheader, HSTS nur HTTPS in Produktion | `App\Http\Middleware\SecurityHeaders` | GETESTET |
+| J2 | Routenschutz aller Endpunkte, feste Liste öffentlicher Routen | `tests/Feature/Security/RouteProtectionTest.php` | GETESTET |
+| J3 | Sitzungscookie in Produktion immer Secure | `config/session.php` | GETESTET |
+| J4 | Keine Dateiauslieferung `storage/{path}` | `config/filesystems.php` | GETESTET |

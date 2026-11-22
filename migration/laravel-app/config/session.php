@@ -32,7 +32,8 @@ return [
     |
     */
 
-    'lifetime' => (int) env('SESSION_LIFETIME', 120),
+    // 7 Tage wie die Sitzung der Quelle (Entscheidung 20.11.2026).
+    'lifetime' => (int) env('SESSION_LIFETIME', 10080),
 
     'expire_on_close' => env('SESSION_EXPIRE_ON_CLOSE', false),
 
@@ -47,7 +48,7 @@ return [
     |
     */
 
-    'encrypt' => env('SESSION_ENCRYPT', false),
+    'encrypt' => env('SESSION_ENCRYPT', true),
 
     /*
     |--------------------------------------------------------------------------
@@ -169,7 +170,10 @@ return [
     |
     */
 
-    'secure' => env('SESSION_SECURE_COOKIE'),
+    // Wie app/api/auth/login/route.ts der Quelle (secure in production):
+    // In Produktion IMMER Secure - unabhaengig von .env, damit eine kopierte
+    // Zeile SESSION_SECURE_COOKIE=false den Schutz nicht still abschaltet.
+    'secure' => env('APP_ENV') === 'production' ? true : (bool) env('SESSION_SECURE_COOKIE', false),
 
     /*
     |--------------------------------------------------------------------------

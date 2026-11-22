@@ -39,3 +39,13 @@ Route::post('/api/zahlung/webhook', \App\Http\Controllers\Hotel\PaymentWebhookCo
 // (Bearer CRON_SECRET). Ohne Sitzung, ohne CSRF.
 Route::post('/api/channel/webhook', [\App\Http\Controllers\Hotel\ChannelEndpointsController::class, 'webhook'])->name('channel.webhook');
 Route::get('/api/cron/channel', [\App\Http\Controllers\Hotel\ChannelEndpointsController::class, 'cron'])->name('channel.cron');
+
+// Alte Adressen aus next.config.ts (redirects, permanent: true). Next.js
+// antwortet dabei mit 308 und uebernimmt die Query; die Weiterleitung greift
+// vor jeder Anmeldepruefung. Bestehende Links und Lesezeichen bleiben gueltig.
+foreach (['/restaurant/gaesteverkauf' => '/restaurant/gassenverkauf', '/admin/gaesteverkauf' => '/admin/gassenverkauf'] as $alt => $neu) {
+    Route::get($alt, fn (\Illuminate\Http\Request $request) => redirect(
+        $neu.($request->getQueryString() !== null ? '?'.$request->getQueryString() : ''),
+        308,
+    ));
+}

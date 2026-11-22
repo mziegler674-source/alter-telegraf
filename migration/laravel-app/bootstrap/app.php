@@ -27,6 +27,9 @@ return Application::configure(basePath: dirname(__DIR__))
             \Illuminate\Routing\Middleware\SubstituteBindings::class,
         ]);
 
+        // Etappe 9: Sicherheitsheader fuer jede Antwort (Seiten, JSON, Dateien, Fehler).
+        $middleware->append(\App\Http\Middleware\SecurityHeaders::class);
+
         // Wie in der Quelle: ohne Anmeldung -> /login, angemeldet auf /login -> /admin
         $middleware->redirectGuestsTo('/login');
         $middleware->redirectUsersTo('/admin');

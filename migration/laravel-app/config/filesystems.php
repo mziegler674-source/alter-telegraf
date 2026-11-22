@@ -33,7 +33,10 @@ return [
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
-            'serve' => true,
+            // Etappe 9: keine Routen storage/{path} (GET/PUT). Die Anwendung
+            // liefert Karten und Zimmerbilder aus der Datenbank ueber eigene
+            // Controller aus und nutzt diese Platte nicht oeffentlich.
+            'serve' => false,
             'throw' => false,
             'report' => false,
         ],

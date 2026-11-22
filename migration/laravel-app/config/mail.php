@@ -45,7 +45,13 @@ return [
             'port' => env('MAIL_PORT', 587),
             'username' => env('MAIL_USERNAME'),
             'password' => env('MAIL_PASSWORD'),
-            'timeout' => null,
+            // Wie lib/mail/transport.ts der Quelle (socketTimeout 25 s).
+            'timeout' => 25,
+            // requireTLS: !secure der Quelle. Ohne implizites TLS (smtps/465)
+            // muss STARTTLS zustande kommen, sonst gingen Zugangsdaten im
+            // Klartext ueber die Leitung. Ausnahme nur fuer einen lokalen
+            // Testserver (127.0.0.1/localhost), den es in der Quelle nicht gab.
+            'require_tls' => env('MAIL_REQUIRE_TLS', ! in_array(env('MAIL_HOST'), ['127.0.0.1', 'localhost', '::1'], true)),
             'local_domain' => env('MAIL_EHLO_DOMAIN', parse_url((string) env('APP_URL', 'http://localhost'), PHP_URL_HOST)),
         ],
 
