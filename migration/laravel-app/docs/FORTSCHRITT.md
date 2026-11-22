@@ -281,11 +281,21 @@ Hinweis H1: Die Kanalseite nennt wie in A „.env.local“ als Ort der Kanal-Kon
 | L1 | Waagrechtes Überlaufen behoben (Entscheidung 22.11.). Navigation `gap-4 lg:gap-7` (ab `lg` wie A). Rechtsseiten `break-words hyphens-auto`. „Wirtshaus&shy;küche“ mit bedingter Trennung. | GETESTET | `responsive-vs-a.mjs` verlangt jetzt **0 px** bei 320/375/768/1280 px (zusätzlich 800–1100 px gemessen). `PageParity::APPROVED_CLASS_CHANGES` lässt genau diese zwei Klassenänderungen zu. |
 | B13 | Weiterleitungen aus `next.config.ts` (bei der Übertragung zunächst übersehen): `/restaurant/gaesteverkauf` und `/admin/gaesteverkauf` mit **308** wie Next.js, Query bleibt, vor jeder Anmeldeprüfung | GETESTET | `LegacyRedirectTest` |
 
-## Etappen 10–11
+## Etappe 10 – Datenübernahme: vorbereitet und GETESTET mit künstlichen Daten, NICHT ausgeführt
+
+Ablauf, Freigaben und Grenzen: [DATENUEBERNAHME.md](DATENUEBERNAHME.md).
+
+| Funktion | Status | Nachweis |
+|---|---|---|
+| Export aus PostgreSQL, nur lesend (`READ ONLY`), Zeitpunkte mit Mikrosekunden, Geld exakt, Binärdaten base64, Contract-Marker, Prüfwerte | GETESTET gegen PostgreSQL 17 mit A's Schema | `tests/Migration/run-e2e.ps1` |
+| Import: Trockenlauf als Standard, nur in leere Tabellen, eine Transaktion, IDs bleiben, Textlängen vorab geprüft, Rollback bei jeder Abweichung | GETESTET | `DataImportTest` (4 Tests), Gegenproben |
+| Abgleich zeilen- und feldgenau | GETESTET | `DataImportTest`, `run-e2e.ps1` (gegen Export **und** ursprünglichen Bestand) |
+| Übernahme echter Daten | **nicht ausgeführt**. Braucht Freigabe: welche Kopie, wer exportiert, Zeitpunkt. | – |
+
+## Etappe 11
 
 | Bereich | Status | Etappe |
 |---|---|---|
-| Datenübernahme PostgreSQL → MySQL: nur vorbereiten, nicht ausführen | OFFEN. Ausführung braucht eine Freigabe. | 10 |
 | Hosting-Paket, TrustProxies, Cron: nur vorbereiten, kein Deployment | OFFEN | 11 |
 
 ## Offene Entscheidungen des Betreibers

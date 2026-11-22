@@ -37,7 +37,7 @@ Letzte Aktualisierung: **22.11.2026**
 | 7 | Vertriebskanal | GETESTET mit Mock-Kanal, Verwaltung `/admin/hotel/kanaele` fertig. Echter Kanal BLOCKIERT (A hat keinen). |
 | 8 | E-Mail | GETESTET (byte-gleiche Vorlagen, Protokoll). STARTTLS-Pflicht folgt mit Etappe 9. |
 | 9 | Sicherheit | **GETESTET (22.11.)** |
-| 10 | Datenübernahme (nur vorbereiten) | OFFEN |
+| 10 | Datenübernahme (nur vorbereiten) | **vorbereitet und GETESTET (künstliche Daten), nicht ausgeführt** |
 | 11 | Hosting, Deployment (nur vorbereiten) | OFFEN |
 
 ## Letzter vollständiger Testlauf (22.11.2026, nach Etappe 9 und L1)
@@ -103,14 +103,18 @@ Lokaler Commit von Etappe 3 und 4 (mit den vorgezogenen Teilen aus 5, 7 und 8), 
    - `storage/{path}` abgeschaltet.
    - `RouteProtectionTest` und `SecurityHardeningTest` (10 Tests).
    - Regression: PHPUnit 295/295, alle Browsertests grün.
-5. [ ] **Commit L1, Weiterleitungen und Etappe 9** (nach Doku-Abgleich).
-6. [ ] Etappe 10 vorbereiten, **nicht ausführen**. Die Dateien sind schon geschrieben:
-   - Exporter (nur lesend, READ ONLY, Zeitpunkte als Text in UTC wegen Mikrosekunden): `scripts/datenuebernahme/export-postgres.mjs`
-   - Rundlauf-Test: `tests/Feature/Migration/DataImportTest.php`, `tests/Support/ExportFromMysql.php`
-   - Noch im Scratchpad und in die App zu verschieben, dann testen:
-     - `app/Services/Migration/DataImport.php`, `ImportMismatch.php`
-     - `app/Console/Commands/DataImportCommand.php`, `DataCompareCommand.php`
-     - Liegen unter `C:\Users\mzieg\AppData\Local\Temp\claude\2696927495f9f566\5db9829e-4ef9-44dd-9b7e-46b5ef89ed5d\scratchpad\`. Falls der Scratchpad gelöscht wurde, neu schreiben nach der Beschreibung in FORTSCHRITT.md, Etappe 10.
+5. [x] Commit L1, Weiterleitungen und Etappe 9: **`aa76007`** (lokal, kein Push).
+6. [x] **Etappe 10 vorbereitet und getestet, nicht ausgeführt** (siehe `docs/DATENUEBERNAHME.md`):
+   - Exporter `scripts/datenuebernahme/export-postgres.mjs`
+   - `app/Services/Migration/DataImport.php`, `ImportMismatch.php`
+   - Befehle `datenuebernahme:import` (Standard: Trockenlauf) und `datenuebernahme:abgleich`
+   - `DataImportTest` (4 Tests). Gegenproben Mikrosekunden und Binärdaten erkannt.
+   - `tests/Migration/run-e2e.ps1`: PostgreSQL-17-Wegwerfcontainer mit A's Schema aus `migrations/app`, echter Exporter, Import, Abgleich, alles bestanden.
+   - Gefunden und behoben:
+     - Ein JS-`Date` hätte die Mikrosekunden abgeschnitten. Zeitpunkte werden jetzt als Text gelesen.
+     - Binärtabellen werden zeilenweise eingefügt (`max_allowed_packet`).
+     - Textlängen werden vor dem Schreiben geprüft.
+   - Commit Etappe 10: siehe unten.
 7. [ ] Etappe 11 vorbereiten, **nicht deployen**: TrustProxies, Cron `schedule:run`, Deployment-Paket, Anleitung, Checkliste. Hinweistext „.env.local“ auf der Kanalseite (stammt aus A) für Laravel auf „.env“ umstellen, mit Normalisierung im Browsertest.
 
 ## Hinweise für die Fortsetzung

@@ -46,7 +46,7 @@ Stand der Etappen: 22.11.2026. Einzelheiten und Belege stehen in FORTSCHRITT.md,
 | 7 | Vertriebskanal: Zuordnung, Sync-Aufträge, Webhook, Scheduler, Verwaltung | GETESTET mit Mock-Kanal. Echter Kanal blockiert (A hat keinen). |
 | 8 | E-Mail: Vorlagen, Versandprotokoll, kein Versand ohne SMTP | GETESTET (STARTTLS-Pflicht mit Etappe 9) |
 | 9 | Sicherheit: Header, Fehlerseiten, Upload-Prüfung, Log-Hygiene, Sicherheitsreview | GETESTET (22.11.) |
-| 10 | Datenübernahme: Skript PostgreSQL → MySQL, nur gegen eine freigegebene Kopie bzw. anonymisierte Daten, Abgleich von Anzahlen, Summen und Beziehungen | OFFEN. Wird nur vorbereitet, die Ausführung braucht eine **Freigabe**. |
+| 10 | Datenübernahme: Skript PostgreSQL → MySQL, nur gegen eine freigegebene Kopie bzw. anonymisierte Daten, Abgleich von Anzahlen, Summen und Beziehungen | **vorbereitet und GETESTET** (künstliche Daten, PostgreSQL 17 mit A's Schema). Ausführung mit echten Daten braucht eine **Freigabe**, siehe DATENUEBERNAHME.md. |
 | 11 | Hosting: Checkliste, Deployment-Paket, Anleitung, Cronjobs | OFFEN. Wird nur vorbereitet, **kein Deployment**. |
 
 Die Reihenfolge stellt den Buchungskern (2) vor die Website (3), weil Website, Verwaltung und Zahlung darauf aufbauen. Teile von 5, 7 und 8 wurden vorgezogen, weil die Verwaltung sie braucht.

@@ -142,3 +142,12 @@ Testanforderungen E2–E12: Zugriff nur admin, Validierung je Feld, 409 bei Dupl
 | J2 | Routenschutz aller Endpunkte, feste Liste öffentlicher Routen | `tests/Feature/Security/RouteProtectionTest.php` | GETESTET |
 | J3 | Sitzungscookie in Produktion immer Secure | `config/session.php` | GETESTET |
 | J4 | Keine Dateiauslieferung `storage/{path}` | `config/filesystems.php` | GETESTET |
+
+## K. Datenübernahme (Etappe 10, nur vorbereitet)
+
+| # | Funktion | Laravel | Status |
+|---|---|---|---|
+| K1 | Export aus PostgreSQL, nur lesend | `scripts/datenuebernahme/export-postgres.mjs` | GETESTET (PostgreSQL 17 mit A's Schema, `tests/Migration/run-e2e.ps1`) |
+| K2 | Import mit Trockenlauf, Rollback, Abgleich | `App\Services\Migration\DataImport`, `datenuebernahme:import` | GETESTET (`DataImportTest`) |
+| K3 | Zeilengenauer Abgleich | `datenuebernahme:abgleich` | GETESTET |
+| K4 | Übernahme echter Daten | – | nicht ausgeführt, Freigabe nötig |
