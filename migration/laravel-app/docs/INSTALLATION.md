@@ -80,10 +80,14 @@ Node.js 20 oder neuer, z. B. `winget install OpenJS.NodeJS.LTS`. Es wird nur lok
 ## 2. Projekt einrichten
 
 ```powershell
-git clone https://github.com/mziegler674-source/alter-telegraf.git
+git clone -b laravel-migration https://github.com/mziegler674-source/alter-telegraf.git
 cd alter-telegraf\migration\laravel-app
 powershell -ExecutionPolicy Bypass -File scripts\setup-dev.ps1
 ```
+
+Der Laravel-Stand liegt im Branch `laravel-migration`, `main` enthält weiterhin nur die Next.js-Anwendung.
+
+Soll die persönliche Datenbank eines anderen PCs übernommen werden, **vor** `setup-dev.ps1` Abschnitt 2a ausführen.
 
 Das Skript erledigt:
 
@@ -98,6 +102,37 @@ Das Skript erledigt:
 5. Es erzeugt `APP_KEY`, aber nur, wenn er leer ist.
 6. Es bringt das Schema Ihrer persönlichen Datenbank auf den neuesten Stand, ausschließlich über `php artisan betrieb:migrieren`. Ist die Datenbank nicht leer, sichert es vorher und prüft die Sicherung. Danach ergänzt es fehlende Grunddaten. Es löscht nichts, und es entsteht kein Konto.
 7. Es baut die Assets, sofern Node.js vorhanden ist.
+
+## 2a. Datenbank von einem anderen PC übernehmen (optional)
+
+Voraussetzung: ein Dump der Datenbank `alter_telegraf_local` des anderen PCs, z. B. erzeugt mit `mysqldump --single-transaction --routines --triggers --events --hex-blob --set-gtid-purged=OFF --no-tablespaces --default-character-set=utf8mb4 alter_telegraf_local`. Der Dump enthält Konten und Gästedaten. Er wird per USB-Stick o. Ä. übertragen, **nie** über GitHub, und nie im Projektordner abgelegt.
+
+Alle Befehle im Ordner `migration\laravel-app`, Docker Desktop muss laufen:
+
+```powershell
+# 1. Container und leere Datenbanken anlegen (ueberschreibt nichts Vorhandenes)
+powershell -ExecutionPolicy Bypass -File scripts\testdb-up.ps1
+
+# 2. Pruefsumme mit dem Wert vom anderen PC vergleichen
+$dump = 'D:\sicherung\alter_telegraf_local.sql'
+(Get-FileHash $dump -Algorithm SHA256).Hash
+
+# 3. Pruefen, dass alter_telegraf_local auf diesem PC noch leer ist - Ergebnis muss 0 sein
+$pw = ((Get-Content docker\testdb\.env) -match '^TESTDB_ROOT_PASSWORD=') -replace '^TESTDB_ROOT_PASSWORD=',''
+docker exec -e "MYSQL_PWD=$pw" alter-telegraf-test-mysql mysql -uroot -N -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='alter_telegraf_local'"
+
+# 4. Importieren
+docker cp $dump alter-telegraf-test-mysql:/tmp/import.sql
+docker exec -e "MYSQL_PWD=$pw" alter-telegraf-test-mysql sh -c "mysql -uroot --default-character-set=utf8mb4 alter_telegraf_local < /tmp/import.sql"
+docker exec alter-telegraf-test-mysql rm /tmp/import.sql
+
+# 5. Kontrolle: Tabellen und angewendete Migrationen
+docker exec -e "MYSQL_PWD=$pw" alter-telegraf-test-mysql mysql -uroot -N -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='alter_telegraf_local'; SELECT COUNT(*) FROM alter_telegraf_local.migrations"
+```
+
+Ist das Ergebnis in Schritt 3 nicht 0, abbrechen: Der Dump ersetzt vorhandene Tabellen gleichen Namens (`DROP TABLE IF EXISTS`). Vorher `php artisan betrieb:sichern` ausführen oder klären, ob die Daten auf diesem PC noch gebraucht werden.
+
+Danach `scripts\setup-dev.ps1` ausführen. Es erkennt die befüllte Datenbank, sichert sie, wendet nur noch fehlende Migrationen an und ergänzt fehlende Grunddaten, ohne Vorhandenes zu ändern. Das übernommene Admin-Konto funktioniert mit dem bisherigen Passwort; Abschnitt 3 entfällt dann. Angemeldete Sitzungen des anderen PCs sind ungültig, weil dieser PC einen eigenen `APP_KEY` erhält.
 
 ## 3. Admin-Konto für diesen PC
 

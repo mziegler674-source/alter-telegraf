@@ -99,7 +99,7 @@ final class CalendarDate
             $zone = new DateTimeZone('Europe/Vienna');
         }
 
-        return ($now ?? new DateTimeImmutable('now'))->setTimezone($zone)->format('Y-m-d');
+        return ($now ?? \Illuminate\Support\Carbon::now()->toDateTimeImmutable())->setTimezone($zone)->format('Y-m-d');
     }
 
     /** Date.parse("YYYY-MM-DDT00:00:00Z") / 86400000, mit Pruefung wie V8. */

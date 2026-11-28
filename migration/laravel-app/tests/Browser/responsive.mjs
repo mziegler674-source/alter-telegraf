@@ -90,9 +90,13 @@ try {
     // Buchungsstrecke am Smartphone (320 px) bis Schritt 4
     await p.viewport(320, 740);
     await p.goto(`${BASE}/hotel/buchen`);
-    const step = async (js, name) => {
+    // Wartet nach jedem Schritt, bis das erwartete Element da ist (max. 15 s),
+    // statt einer festen Zeit: ein langsamerer Server liess die Pruefung sonst
+    // ins Leere laufen.
+    const step = async (js, name, until = null) => {
         await p.eval(`(() => { const M = document.querySelector('main'); ${js} })()`);
         await new Promise((r) => setTimeout(r, 700));
+        for (let i = 0; until && i < 60 && !(await p.eval(`Boolean(${until})`)); i++) await new Promise((r) => setTimeout(r, 250));
         const o = await p.eval(OVERFLOW);
         check(o === null, `Buchung 320px – ${name}: kein Überlaufen`, o ? JSON.stringify(o) : '');
         await shot(p, `buchen-320-${name}`);
@@ -100,9 +104,9 @@ try {
     const set = (sel, i, v) => `{ const el = M.querySelectorAll('${sel}')[${i}]; Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, '${v}'); el.dispatchEvent(new Event('input', { bubbles: true })); }`;
     const click = (t) => `[...M.querySelectorAll('button')].find((b) => b.textContent.trim() === '${t}').click()`;
     await step(set('input[type=date]', 0, '2027-05-04') + set('input[type=date]', 1, '2027-05-06'), '1-aufenthalt');
-    await step(click('Zimmer suchen'), '2-zimmer');
+    await step(click('Zimmer suchen'), '2-zimmer', `[...document.querySelectorAll('main button')].some((b) => b.textContent.trim() === 'Auswählen')`);
     await step(click('Auswählen') + ';' + `M.querySelector('input[type=radio]')?.click()`, '2-gewaehlt');
-    await step(click('Weiter'), '3-daten');
+    await step(click('Weiter'), '3-daten', `[...document.querySelectorAll('main button')].some((b) => b.textContent.trim() === 'Weiter zur Prüfung')`);
     await step(click('Weiter zur Prüfung'), '3-fehler');
 
     check(p.errors.filter((e) => !/net::|Failed to load resource/.test(e)).length === 0, 'Keine JavaScript-Fehler', p.errors.join('\n'));
